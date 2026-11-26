@@ -13,7 +13,6 @@ const entryParts = computed(() => [...Map.groupBy(props.entries, e => e.type)].m
 const FILTERS = [
   { key: 'all', label: '전체', c: 'var(--gold)' },
   { key: 'hunt', label: '사냥', c: 'var(--exp)' },
-  { key: 'sale', label: '판매', c: 'var(--gain)' },
   { key: 'boss', label: '보스', c: 'var(--api)' },
   { key: 'item', label: '장비', c: 'var(--loss)' },
   { key: 'entry', label: '직접', c: 'var(--calc)' },
@@ -21,8 +20,9 @@ const FILTERS = [
 type Filter = (typeof FILTERS)[number]['key']
 const filter = defineModel<Filter>('filter', { required: true })
 const counts = computed<Record<Filter, number>>(() => {
-  const c = { hunt: props.hunts.length, sale: props.sales.length, boss: props.clears.length, item: props.itemLines.length, entry: props.entries.length }
-  return { all: c.hunt + c.sale + c.boss + c.item + c.entry, ...c }
+  // 예전 조각 판매 기록은 직접 등록에 함께 센다
+  const c = { hunt: props.hunts.length, boss: props.clears.length, item: props.itemLines.length, entry: props.entries.length + props.sales.length }
+  return { all: c.hunt + c.boss + c.item + c.entry, ...c }
 })
 </script>
 
@@ -51,7 +51,7 @@ const counts = computed<Record<Filter, number>>(() => {
 .tabs {
   display: grid;
   flex: none;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   padding: 3px;
   background: var(--panel);
   border: 1px solid var(--panel-line);

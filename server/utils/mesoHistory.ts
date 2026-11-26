@@ -50,7 +50,8 @@ export async function mesoHistory(userId: ObjectId, from: string, to: string): P
     const count = list.reduce((n, s) => n + s.count, 0)
     const gross = list.reduce((n, s) => n + s.count * s.unitPrice, 0)
     const detail = `개당 ${formatKoreanNumber(Math.round(gross / count))}${list.length > 1 ? '(평균)' : ''}`
-    const row = grouped(`sale:${date}`, 'sale', list.map(s => ({ label: `조각 ${s.count.toLocaleString('ko-KR')}개 × ${formatKoreanNumber(s.unitPrice)}`, amount: dropSaleNet(s), icon: FRAGMENT_ICON, ref: { kind: 'sale' as const, id: s._id.toHexString() } })), () => `조각 ${count.toLocaleString('ko-KR')}개 판매`, detail)
+    // 조각 판매는 직접 등록(경매장 판매)과 같은 종류로 센다
+    const row = grouped(`sale:${date}`, 'entry', list.map(s => ({ label: `조각 ${s.count.toLocaleString('ko-KR')}개 × ${formatKoreanNumber(s.unitPrice)}`, amount: dropSaleNet(s), icon: FRAGMENT_ICON, ref: { kind: 'sale' as const, id: s._id.toHexString() } })), () => `조각 ${count.toLocaleString('ko-KR')}개 판매`, detail)
     add(date, { ...row, title: `조각 ${count.toLocaleString('ko-KR')}개 판매`, icon: FRAGMENT_ICON }, latest(list))
   }
   for (const [date, list] of Map.groupBy(clearDocs, c => c.date)) {
@@ -65,8 +66,13 @@ export async function mesoHistory(userId: ObjectId, from: string, to: string): P
   for (const entry of await toMesoEntries(entryDocs)) {
     const info = findMesoEntryType(entry.type)
     const rate = entry.cash && entry.amount ? `1억당 ${Math.round(entry.cash / (entry.amount / 1e8)).toLocaleString('ko-KR')}원` : ''
-    const detail = [entry.item, rate, entry.memo].filter(Boolean).join(' · ')
-    add(entry.date, { key: `entry:${entry.id}`, kind: 'entry', title: info?.label ?? '직접 등록', detail: detail || '직접 등록', amount: mesoEntryDelta(entry), balance: null, icon: entry.icon, children: [], ref: { kind: 'entry', id: entry.id }, entry }, entryAt.get(entry.id) ?? 0)
+    // 무엇을 사고팔았는지(없으면 메모)를 제목으로 올리고, 종류는 덧말로 내린다
+    const label = info?.label ?? '직접 등록'
+    const what = entry.item ? (entry.count ? `${entry.item} ${entry.count.toLocaleString('ko-KR')}개` : entry.item) : ''
+    const title = what || entry.memo || label
+    // 제목이 종류 이름 그대로면 덧말에 또 적지 않는다
+    const detail = [title === label ? '' : label, rate, what ? entry.memo : ''].filter(Boolean).join(' · ') || '직접 등록'
+    add(entry.date, { key: `entry:${entry.id}`, kind: 'entry', title, detail, amount: mesoEntryDelta(entry), balance: null, icon: entry.icon, children: [], ref: { kind: 'entry', id: entry.id }, entry }, entryAt.get(entry.id) ?? 0)
   }
 
   // 잔액은 맞춘 날의 시작 금액에서 날짜순·시각순으로 쌓는다

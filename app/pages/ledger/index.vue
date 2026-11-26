@@ -11,7 +11,6 @@ const PERIODS = [
 const KINDS: { key: Exclude<MesoHistoryKind, 'base'>, label: string, color: string, icon: string }[] = [
   { key: 'hunt', label: '사냥', color: 'var(--exp)', icon: 'M14.5 4H20v5.5L9.5 20 4 14.5 14.5 4ZM7 12l5 5M4 20l2.5-2.5' },
   { key: 'boss', label: '보스', color: 'var(--api)', icon: 'M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8Z' },
-  { key: 'sale', label: '조각 판매', color: 'var(--gain)', icon: 'M3 12V4h8l9 9-8 8-9-9ZM7.5 7.5h.01' },
   { key: 'item', label: '장비', color: 'var(--loss)', icon: 'M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6l8-3Z' },
   { key: 'entry', label: '직접 등록', color: 'var(--calc)', icon: 'M4 20h4L19 9l-4-4L4 16v4ZM13 7l4 4' },
 ]
@@ -94,7 +93,10 @@ useHead({ title: '메소 내역 · 메이플스토리로그' })
 
   <GameWindow v-else class="fit" title="메소 내역" fill>
     <template #sub>
+      <span class="sub-row">
+      <LedgerSummaryButton kind="net" label="이달 순수익 정리" />
       <span>{{ formatDay(range.from) }} ~ {{ range.from.slice(0, 4) === range.to.slice(0, 4) ? formatDay(range.to) : `${range.to.slice(0, 4)}년 ${formatMonthDay(range.to)}` }}</span>
+      </span>
     </template>
 
     <LedgerWallet :settings="settings ?? null" @changed="refreshAll" />
@@ -107,11 +109,13 @@ useHead({ title: '메소 내역 · 메이플스토리로그' })
         <span class="tile-value gain">{{ data ? `+${formatKoreanNumber(totals.income)}` : '-' }}</span>
         <span class="tile-label ellipsis">{{ kindLine('income') || '기록 없음' }}</span>
       </div>
+      <i class="op">−</i>
       <div class="tile" style="--tone: var(--loss)">
         <span class="tile-label">나간 메소</span>
         <span class="tile-value loss">{{ data ? `-${formatKoreanNumber(totals.spent)}` : '-' }}</span>
         <span class="tile-label ellipsis">{{ kindLine('spent') || '기록 없음' }}</span>
       </div>
+      <i class="op">=</i>
       <div class="tile" style="--tone: var(--calc)">
         <span class="tile-label">순증감</span>
         <span class="tile-value" :class="totals.income - totals.spent < 0 ? 'loss' : 'gain'">{{ data ? formatSigned(totals.income - totals.spent) : '-' }}</span>
@@ -138,6 +142,12 @@ useHead({ title: '메소 내역 · 메이플스토리로그' })
 </template>
 
 <style scoped>
+/* 제목 줄 오른쪽: 정리 버튼과 기간을 나란히 */
+.sub-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
 .load-error {
   height: 18px;
   margin: -8px 0 -10px;
@@ -154,8 +164,15 @@ useHead({ title: '메소 내역 · 메이플스토리로그' })
 }
 .tiles {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
   gap: 8px;
+}
+.op {
+  color: var(--sub);
+  font-family: var(--f-title);
+  font-size: 20px;
+  font-style: normal;
 }
 .tile-value.gain {
   color: var(--gain);
@@ -246,6 +263,9 @@ useHead({ title: '메소 내역 · 메이플스토리로그' })
   .tiles {
     grid-template-columns: 1fr;
     gap: 6px;
+  }
+  .op {
+    display: none;
   }
   .tile {
     grid-template-columns: auto minmax(0, 1fr);

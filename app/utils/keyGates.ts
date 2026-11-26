@@ -37,10 +37,10 @@ export const KEY_GATES = {
   days: {
     title: '일별 기록',
     accent: 'gold',
-    lead: '그날 사냥한 메소와 조각, 판매를 달력에 적어 두세요.',
+    lead: '그날 사냥한 메소와 조각, 사고판 것을 달력에 적어 두세요.',
     points: [
       { title: '사냥 기록', text: '날짜별 사냥 메소·조각·주흔과 시간당 메소', tone: 'exp' },
-      { title: '조각 판매', text: '판 개수와 가격을 수수료 빼고 정리', tone: 'gain' },
+      { title: '직접 등록', text: '조각·아이템 판매와 메소 거래를 수수료 빼고 정리', tone: 'gain' },
       { title: '달력 한눈에', text: '날마다 보스·장비·직접 등록까지 합친 순수익', tone: 'api' },
     ],
   },

@@ -91,7 +91,13 @@ useHead({ title: '장비 결산 · 메이플스토리로그' })
 <template>
   <KeyGate v-if="!me" v-bind="KEY_GATES.items" />
 
-  <GameWindow v-else class="fit" title="장비 결산" :sub="mvpFee ? '판매는 MVP 수수료 3%를 뺀 금액으로 계산해요' : '판매는 경매장 수수료를 뺀 금액으로 계산해요'" accent="red" fill>
+  <GameWindow v-else class="fit" title="장비 결산" accent="red" fill>
+    <template #sub>
+      <span class="sub-row">
+      <span>{{ mvpFee ? '판매는 MVP 수수료 3%를 뺀 금액으로 계산해요' : '판매는 경매장 수수료를 뺀 금액으로 계산해요' }}</span>
+      <LedgerSummaryButton kind="item" label="이달 장비 정리" />
+      </span>
+    </template>
     <div class="overview stagger">
       <div class="tile" style="--tone: var(--gold)">
         <span class="tile-label">전체 들인 메소</span>
@@ -159,6 +165,12 @@ useHead({ title: '장비 결산 · 메이플스토리로그' })
 </template>
 
 <style scoped>
+/* 제목 줄 오른쪽: 안내 글과 정리 버튼을 나란히 */
+.sub-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
 .overview {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

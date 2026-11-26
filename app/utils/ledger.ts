@@ -1,4 +1,4 @@
-import type { HuntDrops } from '#shared/types'
+import type { HuntDrops, LedgerResponse } from '#shared/types'
 import { DIFFICULTY_LABELS, findBoss, type BossDifficulty } from '#shared/data/bosses'
 import type { DropSet } from '#shared/data/bossDrops'
 import { findMesoEntryType } from '#shared/data/mesoEntries'
@@ -77,6 +77,16 @@ export function shiftMonth(month: string, delta: number): string {
 export function formatMonth(month: string): string {
   const [y, m] = month.split('-')
   return `${y}년 ${Number(m)}월`
+}
+
+// 받은 가계부 목록은 달 앞뒤로 걸친 주까지 들어 있어서, 달·주·날 범위로 잘라 쓴다
+export function ledgerBetween(data: LedgerResponse | null | undefined, from: string, to: string) {
+  const cut = <T extends { date: string }>(list: T[] | undefined) => (list ?? []).filter(x => x.date >= from && x.date <= to)
+  return { hunts: cut(data?.hunts), clears: cut(data?.clears), items: cut(data?.items), itemLines: cut(data?.itemLines), sales: cut(data?.sales), entries: cut(data?.entries) }
+}
+// 그달 1일~말일과, 목요일에 시작하는 그 주
+export function ledgerRanges(month: string, weekStart: string): Record<'month' | 'week', [string, string]> {
+  return { month: [`${month}-01`, addDays(`${shiftMonth(month, 1)}-01`, -1)], week: [weekStart, addDays(weekStart, 6)] }
 }
 
 export const mesoEntryLabel = (type: string) => findMesoEntryType(type)?.label ?? '직접 등록'

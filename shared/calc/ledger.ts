@@ -1,5 +1,6 @@
 import type { BossClear, DropSale, HuntDrops, HuntEntry, ItemFlow, MesoEntry } from '#shared/types'
 import { findBoss } from '#shared/data/bosses'
+import { FRAGMENT_ITEM } from '#shared/data/mesoEntries'
 import { clearMeso, lootMeso } from './boss'
 import { dropSaleNet, mesoEntryDelta } from './meso'
 
@@ -75,6 +76,24 @@ export function summarizeLedger(hunts: HuntEntry[], clears: BossClear[], items: 
   }
   return { days, total }
 }
+
+// 판 조각 수와 받은 메소: 예전 조각 판매 기록과 직접 등록한 경매장 판매(조각)를 합친다
+export function fragmentSales(sales: DropSale[], entries: MesoEntry[]): { count: number, meso: number } {
+  const sold = { count: 0, meso: 0 }
+  for (const s of sales) {
+    sold.count += s.count
+    sold.meso += dropSaleNet(s)
+  }
+  for (const e of entries) {
+    if (e.type !== 'auction-sell' || e.item !== FRAGMENT_ITEM.name) continue
+    sold.count += e.count ?? 0
+    sold.meso += mesoEntryDelta(e)
+  }
+  return sold
+}
+
+// 먹은 조각을 최근 판 값(수수료 뺀 개당 메소)으로 환산한다. 판 적이 없으면 0
+export const fragmentWorth = (count: number, price: number | null | undefined) => count * (price ?? 0)
 
 export function mesoPerHour(meso: number, minutes: number): number | null {
   return minutes ? Math.round((meso / minutes) * 60) : null

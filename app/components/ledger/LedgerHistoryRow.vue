@@ -6,8 +6,9 @@ const props = defineProps<{ row: MesoHistoryRow, date: string, kind: { label: st
 const emit = defineEmits<{ pick: [], toggleGroup: [key: string], remove: [target: MesoHistoryRef, label: string, amount: number, date: string] }>()
 
 const source = computed(() => {
-  const { kind } = props.row
-  if (kind === 'hunt' || kind === 'sale') return { path: '/ledger/days', query: { date: props.date } }
+  const { kind, key } = props.row
+  // 예전 조각 판매 기록은 직접 등록에 묶여 있지만 고치는 곳은 일별 기록이다
+  if (kind === 'hunt' || key.startsWith('sale:')) return { path: '/ledger/days', query: { date: props.date } }
   if (kind === 'boss') return { path: '/ledger/bosses', query: { date: props.date } }
   if (kind === 'item') return { path: '/items' }
   return null

@@ -27,9 +27,12 @@ useHead({ title: '보스 수입 · 메이플스토리로그' })
 
   <GameWindow v-else class="fit" title="보스 수입" fill>
     <template #sub>
+      <span class="sub-row">
+      <LedgerSummaryButton kind="boss" label="이달 보스 정리" />
       <LedgerPager prev-label="지난주" next-label="다음주" :next-disabled="addDays(week, 7) > today" @prev="week = addDays(week, -7)" @next="week = addDays(week, 7)">
         {{ formatDay(week) }}(목) ~ {{ formatDay(addDays(week, 6)) }}(수)
       </LedgerPager>
+      </span>
     </template>
 
     <LedgerBossBoard :settings="settings ?? null" :week="week" :editable="board?.editable ?? true" :roster="board?.roster ?? []" :clears="board?.clears ?? []" @changed="refreshAll">
@@ -39,6 +42,12 @@ useHead({ title: '보스 수입 · 메이플스토리로그' })
 </template>
 
 <style scoped>
+/* 제목 줄 오른쪽: 정리 버튼과 주 넘기기를 나란히 */
+.sub-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
 .load-error {
   height: 18px;
   margin: -8px 0 -10px;

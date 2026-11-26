@@ -93,6 +93,7 @@ export function parseMesoEntry(body: Record<string, unknown> | null | undefined,
     cash: info.cash ? count(body?.cash, '현금', CASH_MAX) || null : null,
     item: info.item ? text(body?.item, ENTRY_ITEM_MAX) : null,
     icon: info.item && typeof body?.icon === 'string' && ICON_PATTERN.test(body.icon) ? body.icon : null,
+    count: info.item ? count(body?.count, '개수') || null : null,
     fee: info.fee ? (isAuctionFee(body?.fee) ? body.fee : defaultFee) : null,
     memo: text(body?.memo, MEMO_MAX),
   }
@@ -100,7 +101,7 @@ export function parseMesoEntry(body: Record<string, unknown> | null | undefined,
 
 export function toMesoEntry(doc: MesoEntryDoc): MesoEntry {
   const { _id, userId: _userId, createdAt: _createdAt, ...input } = doc
-  return { id: _id.toHexString(), ...input, icon: input.icon ?? null }
+  return { id: _id.toHexString(), ...input, icon: input.icon ?? null, count: input.count ?? null }
 }
 
 // 이름만 치고 목록에서 고르지 않은 물건은 아이콘 사전에서 같은 이름을 찾아 붙인다

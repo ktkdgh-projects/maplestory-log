@@ -100,6 +100,8 @@ export interface MesoEntryInput {
   // 경매장에서 산·판 물건 이름과, 검색해서 골랐으면 그 아이콘
   item: string | null
   icon: string | null
+  // 산·판 개수. 조각처럼 여러 개를 한 번에 사고팔 때 적는다
+  count: number | null
   // 수수료가 붙는 종류의 경매장 수수료율
   fee: number | null
   memo: string | null
@@ -110,7 +112,7 @@ export interface MesoEntry extends MesoEntryInput {
 }
 
 // 메소 내역: 메소가 움직인 기록을 날짜·종류별 한 줄로
-export type MesoHistoryKind = 'hunt' | 'boss' | 'sale' | 'item' | 'entry' | 'base'
+export type MesoHistoryKind = 'hunt' | 'boss' | 'item' | 'entry' | 'base'
 
 // 메소 내역에서 바로 지울 수 있는 기록. 장비는 장비 결산 시트 값이라 여기서 지우지 않는다
 export interface MesoHistoryRef {
@@ -164,26 +166,23 @@ export interface MesoHistoryResponse {
   series: { date: string, balance: number }[]
 }
 
-export interface LedgerWeekDay {
-  hunt: number
-  minutes: number
-  fragments: number
-  traces: number
-  crystal: number
-  loot: number
-  clears: number
+// 조각 시세와 재고. price는 가장 최근에 판 값에서 수수료를 뗀 개당 받는 메소
+export interface FragmentInfo {
+  price: number | null
+  // 지금까지 사냥에서 먹은 조각에서 판 조각을 뺀 수
+  left: number
 }
 
+// 목록은 그 달에 걸친 주(목~수)까지 담아 이번 주 요약에도 쓴다
 export interface LedgerResponse {
   month: string
+  fragments: FragmentInfo
   hunts: HuntEntry[]
   clears: BossClear[]
   items: ItemFlow[]
   itemLines: ItemFlowLine[]
   sales: DropSale[]
   entries: MesoEntry[]
-  // 날짜별 사냥·보스 합계. 그 달에 걸친 주(목~수)까지 담아 주간 카드에 쓴다
-  weekDays: Record<string, LedgerWeekDay>
 }
 
 export interface BossBoardResponse {

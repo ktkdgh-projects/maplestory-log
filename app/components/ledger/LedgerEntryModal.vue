@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { ItemIcon, MesoEntry } from '#shared/types'
-import { MESO_ENTRY_TYPES, findMesoEntryType, type MesoEntryType } from '#shared/data/mesoEntries'
+import { FRAGMENT_ITEM, MESO_ENTRY_TYPES, findMesoEntryType, type MesoEntryType } from '#shared/data/mesoEntries'
 import { afterFee, mesoEntryDelta } from '#shared/calc/meso'
 
 const props = defineProps<{ entry: MesoEntry | null, date?: string, feeRate: number, balance: number | null }>()
@@ -22,6 +22,7 @@ const date = ref(kstToday())
 const amount = ref<number | null>(null)
 const cash = ref<number | null>(null)
 const item = ref('')
+const count = ref<number | null>(null)
 const fee = ref(props.feeRate)
 const memo = ref('')
 const icon = ref<string | null>(null)
@@ -30,9 +31,13 @@ let pickedName = ''
 watch(item, (value) => {
   if (value !== pickedName) icon.value = null
 })
-function pickItem(picked: ItemIcon) {
+function pickItem(picked: Pick<ItemIcon, 'name' | 'icon'>) {
   pickedName = picked.name
   icon.value = picked.icon
+}
+function pickFragment() {
+  pickItem(FRAGMENT_ITEM)
+  item.value = FRAGMENT_ITEM.name
 }
 const busy = ref(false)
 const failure = ref('')
@@ -46,6 +51,7 @@ watch(open, (value) => {
   amount.value = e?.amount ?? null
   cash.value = e?.cash ?? null
   item.value = e?.item ?? ''
+  count.value = e?.count ?? null
   icon.value = e?.icon ?? null
   pickedName = e?.icon ? item.value : ''
   fee.value = e?.fee ?? props.feeRate
@@ -77,6 +83,7 @@ const amountText = computed({
   },
 })
 const cashText = digitsModel(cash)
+const countText = digitsModel(count)
 
 const delta = computed(() => (amount.value ? mesoEntryDelta({ type: type.value, amount: amount.value, fee: fee.value }) : 0))
 // 고칠 때는 원래 금액을 빼고 새 금액으로 바뀐 보유 메소를 보여 준다
@@ -90,7 +97,7 @@ async function save() {
   }
   busy.value = true
   failure.value = ''
-  const body = { type: type.value, date: date.value, amount: amount.value, cash: cash.value, item: item.value, icon: icon.value, fee: fee.value, memo: memo.value }
+  const body = { type: type.value, date: date.value, amount: amount.value, cash: cash.value, item: item.value, icon: icon.value, count: count.value, fee: fee.value, memo: memo.value }
   try {
     if (props.entry) await $fetch(`/api/ledger/entries/${props.entry.id}`, { method: 'PUT', body })
     else await $fetch('/api/ledger/entries', { method: 'POST', body })
@@ -148,7 +155,7 @@ async function remove() {
         <!-- 수수료가 있든 없든 줄 높이는 같다 -->
         <span class="amount-foot">
           <LedgerFeeLine v-if="info.fee" v-model="fee" :keep="!!entry" />
-          <span class="reading">{{ amount ? (info.fee ? `받는 메소 ${formatKoreanNumber(afterFee(amount, fee))}` : formatKoreanNumber(amount)) : '만 단위로 적어요 · 1을 치면 1만 메소' }}</span>
+          <span class="reading">{{ amount ? (info.fee ? `받는 메소 ${formatKoreanNumber(afterFee(amount, fee))}` : formatKoreanNumber(amount)) + (info.item && count ? ` · 개당 ${formatKoreanNumber(Math.floor(amount / count))}` : '') : '만 단위로 적어요 · 1을 치면 1만 메소' }}</span>
         </span>
       </div>
 
@@ -181,8 +188,13 @@ async function remove() {
             <div class="item-pick">
               <img v-if="icon" :src="icon" alt="" class="picked-icon">
               <ItemsNameSearch v-model="item" class="item-search" placeholder="아이템 이름 검색" label="아이템 이름" :enter="false" @pick="pickItem" />
+              <button type="button" class="frag" :title="`${FRAGMENT_ITEM.name} 넣기`" @click="pickFragment"><img :src="FRAGMENT_ITEM.icon" alt="">조각</button>
             </div>
           </div>
+          <label for="entry-count" class="field count">
+            <span class="label">개수 <small>선택</small></span>
+            <input id="entry-count" v-model="countText" class="field-input" inputmode="numeric" autocomplete="off" placeholder="0">
+          </label>
         </template>
         <p v-else class="etc muted">금액·날짜·메모만 적으면 돼요.</p>
       </div>
@@ -426,6 +438,34 @@ async function remove() {
 .item-search {
   flex: 1;
   min-width: 0;
+}
+.frag {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  height: 36px;
+  padding: 0 10px;
+  background: var(--panel);
+  border: 1px solid var(--panel-line);
+  border-radius: 8px;
+  color: var(--text);
+  font: 13px var(--f-title);
+  cursor: pointer;
+}
+.frag:hover {
+  border-color: var(--gain);
+}
+.frag img {
+  width: 18px;
+  height: 18px;
+  image-rendering: pixelated;
+}
+.count {
+  width: 84px;
+}
+.count input {
+  text-align: right;
 }
 .foot {
   display: grid;

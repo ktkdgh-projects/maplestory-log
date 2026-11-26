@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { LedgerResponse, LedgerSettings } from '#shared/types'
-import { dayNet, mesoPerHour, summarizeLedger } from '#shared/calc/ledger'
+import type { LedgerSummaryKind } from '~/components/ledger/LedgerSummaryModal.vue'
+import { dayNet, fragmentSales, summarizeLedger } from '#shared/calc/ledger'
 import { DEFAULT_AUCTION_FEE } from '#shared/data/auction'
 import { bossPeriod } from '#shared/data/bosses'
 
@@ -19,9 +20,13 @@ const [{ data, error, refresh, status }, { data: settings, refresh: refreshSetti
 ])
 revalidate(refresh, refreshSettings)
 
-const summary = computed(() => summarizeLedger(data.value?.hunts ?? [], data.value?.clears ?? [], data.value?.items ?? [], data.value?.sales ?? [], data.value?.entries ?? []))
-const perHour = computed(() => mesoPerHour(summary.value.total.huntMeso, summary.value.total.minutes))
-const onDate = <T extends { date: string }>(list: T[] | undefined) => (list ?? []).filter(x => x.date === selectedDate.value)
+const weekStart = computed(() => bossPeriod('weekly', selectedDate.value))
+// 정리 창과 위 카드가 같이 쓰는 그달·그 주의 범위와 기록
+const ranges = computed(() => ledgerRanges(month.value, weekStart.value))
+const parts = computed(() => ({ month: ledgerBetween(data.value, ...ranges.value.month), week: ledgerBetween(data.value, ...ranges.value.week) }))
+const summarize = (part: ReturnType<typeof ledgerBetween>) => ({ ...summarizeLedger(part.hunts, part.clears, part.items, part.sales, part.entries), sold: fragmentSales(part.sales, part.entries) })
+const summary = computed(() => summarize(parts.value.month))
+const day = computed(() => ledgerBetween(data.value, selectedDate.value, selectedDate.value))
 
 // 다른 달을 받는 동안만 흐리게 한다(다시 들어와 새로 받을 때는 그대로)
 const switching = ref(false)
@@ -34,19 +39,25 @@ watch(status, (value) => {
 })
 const loading = computed(() => switching.value && status.value === 'pending')
 
-// 사냥·보스 카드는 고른 날이 든 주(목요일 초기화)가 메인이고, 이달 합계는 아래 작은 글씨로 둔다
-const weekStart = computed(() => bossPeriod('weekly', selectedDate.value))
-const week = computed(() => {
-  const end = addDays(weekStart.value, 6)
-  const sum = { hunt: 0, minutes: 0, fragments: 0, traces: 0, crystal: 0, loot: 0, clears: 0 }
-  for (const [d, v] of Object.entries(data.value?.weekDays ?? {})) {
-    if (d < weekStart.value || d > end) continue
-    for (const k of Object.keys(sum) as (keyof typeof sum)[]) sum[k] += v[k]
-  }
-  return sum
-})
-const weekPerHour = computed(() => mesoPerHour(week.value.hunt, week.value.minutes))
+// 위 카드는 고른 날이 든 주(목요일 초기화)만 간단히 보여 주고, 누르면 그 카드 종류만 정리한 창이 뜬다
+const week = computed(() => summarize(parts.value.week))
 const weekLabel = computed(() => (today >= weekStart.value && today <= addDays(weekStart.value, 6) ? '이번 주' : `${formatMonthDay(weekStart.value)}~${formatMonthDay(addDays(weekStart.value, 6))} 주`))
+const summaryOpen = ref(false)
+const summaryKind = ref<LedgerSummaryKind>('net')
+function openSummary(kind: LedgerSummaryKind) {
+  summaryKind.value = kind
+  summaryOpen.value = true
+}
+const tiles = computed<{ kind: LedgerSummaryKind, label: string, note: string, value: string, tone: string, loss: boolean }[]>(() => {
+  const w = week.value.total
+  const item = w.itemEarned - w.itemSpent
+  return [
+    { kind: 'net', label: '순수익', note: '', value: formatSigned(dayNet(w)), tone: 'var(--gold)', loss: dayNet(w) < 0 },
+    { kind: 'hunt', label: '사냥 메소', note: [w.minutes ? formatHuntTime(w.minutes) : '', w.fragments ? `조각 ${w.fragments.toLocaleString('ko-KR')}개` : ''].filter(Boolean).join(' · '), value: formatKoreanNumber(w.huntMeso + week.value.sold.meso), tone: 'var(--exp)', loss: false },
+    { kind: 'boss', label: '보스 수입', note: w.clears ? `${w.clears}마리` : '', value: formatKoreanNumber(w.bossMeso), tone: 'var(--api)', loss: false },
+    { kind: 'item', label: '장비', note: '', value: formatSigned(item), tone: 'var(--loss)', loss: item < 0 },
+  ]
+})
 
 async function refreshAll() {
   await Promise.all([refresh(), refreshSettings()])
@@ -68,67 +79,58 @@ useHead({ title: '일별 기록 · 메이플스토리로그' })
     </LedgerWallet>
     <p class="load-error" :class="{ show: error }" role="alert">{{ error ? errorMessage(error) : ' ' }}</p>
 
-    <div class="summary stagger" :class="{ loading }">
-      <div class="tile" style="--tone: var(--gold)">
-        <span class="tile-label">{{ formatMonth(month) }} 순수익</span>
-        <span class="tile-value" :class="{ loss: dayNet(summary.total) < 0 }">{{ formatSigned(dayNet(summary.total)) }}</span>
-        <span class="tile-label">
-          <template v-if="summary.total.entryIn || summary.total.entryOut">직접 등록 <template v-if="summary.total.entryIn">수입 +{{ formatShortNumber(summary.total.entryIn) }}</template><template v-if="summary.total.entryIn && summary.total.entryOut"> · </template><template v-if="summary.total.entryOut">지출 -{{ formatShortNumber(summary.total.entryOut) }}</template></template>
-          <template v-else>직접 등록 없음</template>
-        </span>
-      </div>
-      <div class="tile" style="--tone: var(--api)">
-        <span class="tile-label">사냥 메소 · <b class="wk">{{ weekLabel }}</b><template v-if="weekPerHour"> · 시간당 {{ formatShortNumber(weekPerHour) }}</template></span>
-        <span class="tile-value">{{ formatKoreanNumber(week.hunt) }}</span>
-        <span class="drop-list">
-          <span v-for="d in HUNT_DROPS" :key="d.key"><i :style="{ background: d.color }" />{{ d.short }} <b>{{ week[d.key].toLocaleString('ko-KR') }}</b></span>
-        </span>
-        <span class="month-line">{{ Number(month.slice(5)) }}월 {{ formatShortNumber(summary.total.huntMeso) }}<template v-for="d in HUNT_DROPS" :key="d.key"> · {{ d.short }} {{ summary.total[d.key].toLocaleString('ko-KR') }}</template><template v-if="perHour"> · 시간당 {{ formatShortNumber(perHour) }}</template><template v-if="summary.total.saleMeso"> · <span class="sold">조각 판매 +{{ formatShortNumber(summary.total.saleMeso) }}</span></template></span>
-      </div>
-      <NuxtLink to="/ledger/bosses" class="tile link-tile" style="--tone: var(--calc)">
-        <span class="tile-label">보스 수입 · <b class="wk">{{ weekLabel }}</b> · {{ week.clears }}마리 →</span>
-        <span class="tile-value">{{ formatKoreanNumber(week.crystal + week.loot) }}</span>
-        <span class="tile-label"><LedgerBossSplit :crystal="week.crystal" :loot="week.loot" short /></span>
-        <span class="month-line">{{ Number(month.slice(5)) }}월 {{ formatKoreanNumber(summary.total.bossMeso) }} · {{ summary.total.clears }}마리<template v-if="summary.total.monthlyClears"> (월간 {{ summary.total.monthlyClears }})</template></span>
-      </NuxtLink>
-      <NuxtLink to="/items" class="tile link-tile" style="--tone: var(--loss)">
-        <span class="tile-label">장비 지출<template v-if="summary.total.itemEarned"> · 판매 +{{ formatShortNumber(summary.total.itemEarned) }}</template></span>
-        <span class="tile-value">{{ formatKoreanNumber(summary.total.itemSpent) }}</span>
-        <span class="tile-label">구매 {{ formatShortNumber(summary.total.itemBought) }} · 강화 {{ formatShortNumber(summary.total.itemEnhanced) }} · 장비 결산 →</span>
-      </NuxtLink>
+    <div class="summary" :class="{ loading }">
+      <button v-for="t in tiles" :key="t.kind" type="button" class="tile" :style="{ '--tone': t.tone }" :aria-label="`${t.label} 정리 열기`" @click="openSummary(t.kind)">
+        <span class="tile-label"><b class="wk">{{ weekLabel }}</b> {{ t.label }}<template v-if="t.note"> · {{ t.note }}</template></span>
+        <span class="tile-value" :class="{ loss: t.loss }">{{ t.value }}</span>
+      </button>
     </div>
     <div class="split" :class="{ loading }">
       <LedgerCalendar v-model="selectedDate" :month="month" :days="summary.days" :week-start="weekStart" />
       <div class="day-panel">
         <LedgerDayPanel
           :date="selectedDate"
-          :hunts="onDate(data?.hunts)"
-          :clears="onDate(data?.clears)"
-          :items="onDate(data?.items)"
-          :item-lines="onDate(data?.itemLines)"
-          :sales="onDate(data?.sales)"
-          :entries="onDate(data?.entries)"
+          :hunts="day.hunts"
+          :clears="day.clears"
+          :items="day.items"
+          :item-lines="day.itemLines"
+          :sales="day.sales"
+          :entries="day.entries"
           :fee-rate="settings?.feeRate ?? DEFAULT_AUCTION_FEE"
           :balance="settings?.balance?.current ?? null"
+          :fragment-price="data?.fragments?.price ?? null"
           @changed="refreshAll"
         />
       </div>
     </div>
+
+    <LedgerSummaryModal v-model="summaryOpen" :kind="summaryKind" :month="month" :week-label="weekLabel" :parts="parts" :ranges="ranges" :fragments="data?.fragments ?? null" />
   </GameWindow>
 </template>
 
 <style scoped>
-.wk {
-  color: var(--text);
-  font-weight: 700;
+.summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  transition: opacity var(--fast) ease;
 }
-.month-line {
+/* 이름 줄이 길어져도 한 줄로 잘라 카드 높이가 늘지 않게 한다 */
+.summary .tile-label {
   overflow: hidden;
-  color: var(--sub);
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
+}
+.summary .tile {
+  padding: 7px 12px;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.wk {
+  color: var(--text);
+  font-weight: 400;
 }
 .load-error {
   height: 18px;
@@ -148,48 +150,13 @@ useHead({ title: '일별 기록 · 메이플스토리로그' })
   opacity: 0.55;
   pointer-events: none;
 }
-.summary,
-.split {
-  transition: opacity var(--fast) ease;
-}
-.summary {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-}
-.drop-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 12px;
-  color: var(--sub);
-  font-size: 13px;
-}
-.link-tile {
-  color: inherit;
-  text-decoration: none;
-}
-.drop-list i {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-right: 5px;
-  border-radius: 2px;
-  transform: rotate(45deg);
-}
-.sold,
-.sold b {
-  color: var(--gain);
-}
-.drop-list b {
-  font-family: var(--f-title);
-  font-weight: 400;
-}
 .split {
   display: grid;
   flex: 1;
-  grid-template-columns: minmax(0, 1.7fr) minmax(340px, 1fr);
+  grid-template-columns: minmax(0, 2fr) minmax(340px, 1fr);
   gap: 14px;
   min-height: 0;
+  transition: opacity var(--fast) ease;
 }
 .day-panel {
   min-height: 0;
@@ -197,16 +164,6 @@ useHead({ title: '일별 기록 · 메이플스토리로그' })
   background: color-mix(in srgb, var(--sunk) 50%, transparent);
   border: 1px solid var(--panel-line);
   border-radius: 10px;
-}
-/* 낮은 화면은 위 칸을 줄여 달력 칸 높이를 번다 */
-@media (min-width: 1100px) and (max-height: 820px) {
-  .summary .tile {
-    gap: 0;
-    padding: 6px 12px;
-  }
-  .summary .tile-value {
-    font-size: 20px;
-  }
 }
 @media (max-width: 1000px) {
   .summary {
@@ -216,33 +173,12 @@ useHead({ title: '일별 기록 · 메이플스토리로그' })
     grid-template-columns: 1fr;
   }
 }
-/* 좁은 화면은 칸마다 이름과 금액을 한 줄에 두어 금액이 꺾이지 않게 한다 */
 @media (max-width: 520px) {
   .summary {
-    grid-template-columns: 1fr;
     gap: 6px;
   }
-  .summary .tile {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: baseline;
-    column-gap: 10px;
-    padding: 8px 12px;
-  }
-  .summary .tile > * {
-    grid-column: 1 / -1;
-  }
-  .summary .tile > :first-child {
-    grid-column: 1;
-    grid-row: 1;
-  }
-  .summary .tile > .tile-value {
-    grid-column: 2;
-    grid-row: 1;
-    font-size: 19px;
-    white-space: nowrap;
-  }
-  .drop-list {
-    font-size: 12px;
+  .summary .tile-value {
+    font-size: 18px;
   }
   .day-panel {
     padding: 10px;

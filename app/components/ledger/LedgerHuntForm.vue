@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import type { HuntEntry, HuntInput } from '#shared/types'
-import { mesoPerHour } from '#shared/calc/ledger'
+import { fragmentWorth, mesoPerHour } from '#shared/calc/ledger'
 
-const props = defineProps<{ date: string, entry: HuntEntry | null }>()
+// fragmentPrice: 조각을 최근에 판 값(수수료 뺀 개당 메소). 적는 조각을 메소로 쳐서 보여 준다
+const props = defineProps<{ date: string, entry: HuntEntry | null, fragmentPrice?: number | null }>()
 const emit = defineEmits<{ saved: [], cancel: [] }>()
 
 const e = props.entry
@@ -13,6 +14,7 @@ const failure = ref('')
 const perHour = computed(() => mesoPerHour(meso.value ?? 0, form.minutes ?? 0))
 // 숫자 칸을 비우면 ''가 들어오므로 0으로 본다
 const num = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0)
+const fragWorth = computed(() => fragmentWorth(num(form.fragments), props.fragmentPrice))
 
 async function submit() {
   const body: HuntInput = { date: e?.date ?? props.date, meso: meso.value ?? 0, fragments: num(form.fragments), traces: num(form.traces), minutes: form.minutes, memo: form.memo.trim() || null }
@@ -62,7 +64,7 @@ async function submit() {
         <input :id="`hunt-${d.key}`" v-model.number="form[d.key]" type="number" min="0" inputmode="numeric" class="field-input" placeholder="0" :title="d.label" @input="failure = ''">
       </label>
     </div>
-    <p class="hint" :class="{ show: failure }" role="alert">{{ failure || ' ' }}</p>
+    <p class="hint" :class="{ show: failure || fragWorth, note: !failure }" role="alert">{{ failure || (fragWorth ? `조각 ${num(form.fragments).toLocaleString('ko-KR')}개 ≈ ${formatKoreanNumber(fragWorth)}` : ' ') }}</p>
     <div class="bottom">
       <label for="hunt-memo" class="sr-only">메모</label>
       <input id="hunt-memo" v-model="form.memo" class="field-input" maxlength="200" placeholder="메모 · 사냥터 등 (선택)">
@@ -157,6 +159,9 @@ async function submit() {
 }
 .hint.show {
   opacity: 1;
+}
+.hint.note {
+  color: var(--sub);
 }
 .per-hour {
   margin-left: auto;

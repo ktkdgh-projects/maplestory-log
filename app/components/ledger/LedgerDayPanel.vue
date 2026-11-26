@@ -1,16 +1,28 @@
 <script setup lang="ts">
 import type { BossClear, DropSale, HuntEntry, ItemFlow, ItemFlowLine, MesoEntry } from '#shared/types'
+import { fragmentWorth, mesoPerHour } from '#shared/calc/ledger'
 import { ITEM_FLOW_LABELS } from '#shared/data/mesoEntries'
 import { bossOrder } from '#shared/data/bosses'
-import { mesoPerHour } from '#shared/calc/ledger'
 import { dropSaleNet, mesoEntryDelta } from '#shared/calc/meso'
 import { clearMeso, lootMeso } from '#shared/calc/boss'
 
-const props = defineProps<{ date: string, hunts: HuntEntry[], clears: BossClear[], items: ItemFlow[], itemLines: ItemFlowLine[], sales: DropSale[], entries: MesoEntry[], feeRate: number, balance: number | null }>()
+const props = defineProps<{ date: string, hunts: HuntEntry[], clears: BossClear[], items: ItemFlow[], itemLines: ItemFlowLine[], sales: DropSale[], entries: MesoEntry[], feeRate: number, balance: number | null, fragmentPrice: number | null }>()
+
+const sum = <T>(list: T[], pick: (x: T) => number) => list.reduce((n, x) => n + pick(x), 0)
+// 종류 제목 옆에 그날 건수와 합계를 적는다
+const notes = computed(() => {
+  const note = (count: number, unit: string, amount: number) => (count ? `${count}${unit} · ${formatSigned(amount)}` : '없음')
+  return {
+    hunt: note(props.hunts.length, '번', sum(props.hunts, h => h.meso)),
+    boss: note(props.clears.length, '마리', sum(props.clears, clearMeso)),
+    item: note(props.itemLines.length, '건', sum(props.itemLines, l => l.amount)),
+    entry: note(props.entries.length + props.sales.length, '건', sum(props.entries, mesoEntryDelta) + sum(props.sales, dropSaleNet)),
+  }
+})
 const emit = defineEmits<{ changed: [] }>()
 
-// 'new'·'sale'은 새로 적기, 그 밖에는 고치는 기록의 id
-const editing = ref<string | 'new' | 'sale' | null>(null)
+// 'new'는 새 사냥 기록, 그 밖에는 고치는 기록의 id
+const editing = ref<string | 'new' | null>(null)
 
 const entryOpen = ref(false)
 const editingEntry = ref<MesoEntry | null>(null)
@@ -18,7 +30,7 @@ function openEntry(entry: MesoEntry | null) {
   editingEntry.value = entry
   entryOpen.value = true
 }
-const entryDetail = (e: MesoEntry) => [e.item, e.cash && e.amount ? `1억당 ${Math.round(e.cash / (e.amount / 1e8)).toLocaleString('ko-KR')}원` : '', e.memo].filter(Boolean).join(' · ')
+const entryDetail = (e: MesoEntry) => [e.item && e.count ? `${e.item} ${e.count.toLocaleString('ko-KR')}개` : e.item, e.cash && e.amount ? `1억당 ${Math.round(e.cash / (e.amount / 1e8)).toLocaleString('ko-KR')}원` : '', e.memo].filter(Boolean).join(' · ')
 
 // 보스가 많으면 길게 늘어지므로 캐릭터별 한 줄로 묶는다
 const openGroup = ref<string | null>(null)
@@ -34,7 +46,7 @@ const clearGroups = computed(() => {
   return [...groups.values()].sort((a, b) => b.meso - a.meso)
 })
 
-type Filter = 'all' | 'hunt' | 'sale' | 'boss' | 'item' | 'entry'
+type Filter = 'all' | 'hunt' | 'boss' | 'item' | 'entry'
 const filter = ref<Filter>('all')
 const shows = (key: Filter) => filter.value === 'all' || filter.value === key
 // 전체에서는 빈 종류를 제목 줄만 남겨 자리를 아끼고, 한 종류만 볼 때는 빈 안내를 띄운다
@@ -66,19 +78,19 @@ function onSaved() {
       <header class="sec-head">
         <i class="dot" />
         <h3>사냥</h3>
-        <span class="sec-note">{{ hunts.length ? `${hunts.length}번` : '없음' }}</span>
+        <span class="sec-note">{{ notes.hunt }}</span>
         <button type="button" class="add" :class="{ off: editing === 'new' }" :tabindex="editing === 'new' ? -1 : 0" @click="editing = 'new'">+ 기록</button>
       </header>
-      <LedgerHuntForm v-if="editing === 'new'" :key="`new-${date}`" :date="date" :entry="null" @saved="onSaved" @cancel="editing = null" />
+      <LedgerHuntForm v-if="editing === 'new'" :key="`new-${date}`" :date="date" :entry="null" :fragment-price="fragmentPrice" @saved="onSaved" @cancel="editing = null" />
       <ul v-if="hunts.length" class="rows">
         <li v-for="h in hunts" :key="h.id">
-          <LedgerHuntForm v-if="editing === h.id" :date="date" :entry="h" @saved="onSaved" @cancel="editing = null" />
+          <LedgerHuntForm v-if="editing === h.id" :date="date" :entry="h" :fragment-price="fragmentPrice" @saved="onSaved" @cancel="editing = null" />
           <div v-else class="r">
             <span class="ic"><LedgerCoinIcon /></span>
             <span class="main">
               <b class="ellipsis">{{ h.minutes ? formatHuntTime(h.minutes) : '사냥' }}<small v-if="h.minutes"> · 시간당 {{ formatKoreanNumber(mesoPerHour(h.meso, h.minutes) ?? 0) }}</small></b>
               <small class="drops">
-                <span v-for="d in HUNT_DROPS.filter(d => h[d.key])" :key="d.key" :title="d.label"><i :style="{ background: d.color }" />{{ d.short }} {{ h[d.key].toLocaleString('ko-KR') }}</span>
+                <span v-for="d in HUNT_DROPS.filter(d => h[d.key])" :key="d.key" :title="d.label"><i :style="{ background: d.color }" />{{ d.short }} {{ h[d.key].toLocaleString('ko-KR') }}<template v-if="d.key === 'fragments' && fragmentPrice"> ≈ {{ formatShortNumber(fragmentWorth(h.fragments, fragmentPrice)) }}</template></span>
                 <span v-if="h.memo" class="ellipsis">{{ h.memo }}</span>
               </small>
             </span>
@@ -93,39 +105,11 @@ function onSaved() {
       <p v-else-if="editing !== 'new' && emptyShown('hunt')" class="empty">사냥 기록이 없어요</p>
     </section>
 
-    <section v-show="shows('sale')" class="sec" style="--c: var(--gain)">
-      <header class="sec-head">
-        <i class="dot" />
-        <h3>조각 판매</h3>
-        <span class="sec-note">{{ sales.length ? `${sales.length}건` : '없음' }}</span>
-        <button type="button" class="add" :class="{ off: editing === 'sale' }" :tabindex="editing === 'sale' ? -1 : 0" @click="editing = 'sale'">+ 기록</button>
-      </header>
-      <LedgerSaleForm v-if="editing === 'sale'" :key="`sale-${date}`" :date="date" :fee-rate="feeRate" @saved="onSaved" @cancel="editing = null" />
-      <ul v-if="sales.length" class="rows">
-        <li v-for="s in sales" :key="s.id">
-          <LedgerSaleForm v-if="editing === s.id" :date="date" :fee-rate="feeRate" :sale="s" @saved="onSaved" @cancel="editing = null" />
-          <div v-else class="r">
-            <span class="ic img"><img src="/icons/sol-erda-fragment.png" alt=""></span>
-            <span class="main">
-              <b>조각 {{ s.count.toLocaleString('ko-KR') }}개</b>
-              <small class="ellipsis">개당 {{ formatKoreanNumber(s.unitPrice) }} · 수수료 {{ Math.round(s.fee * 100) }}%</small>
-            </span>
-            <b class="amt gain">+{{ formatKoreanNumber(dropSaleNet(s)) }}</b>
-            <span class="acts">
-              <LedgerAct kind="edit" label="고치기" @click="editing = s.id" />
-              <LedgerAct kind="del" label="지우기" @click="remove(`/api/ledger/sales/${s.id}`, `조각 ${s.count.toLocaleString('ko-KR')}개 판매`, dropSaleNet(s))" />
-            </span>
-          </div>
-        </li>
-      </ul>
-      <p v-else-if="editing !== 'sale' && emptyShown('sale')" class="empty">판 조각이 없어요</p>
-    </section>
-
     <section v-show="shows('boss')" class="sec" style="--c: var(--api)">
       <header class="sec-head">
         <i class="dot" />
         <h3>보스</h3>
-        <span class="sec-note">{{ clears.length ? `${clears.length}마리` : '없음' }}</span>
+        <span class="sec-note">{{ notes.boss }}</span>
         <NuxtLink :to="{ path: '/ledger/bosses', query: { date } }" class="add">체크하기 →</NuxtLink>
       </header>
       <ul v-if="clears.length" class="rows">
@@ -138,7 +122,7 @@ function onSaved() {
       <header class="sec-head">
         <i class="dot" />
         <h3>장비</h3>
-        <span class="sec-note">{{ itemLines.length ? `${itemLines.length}건` : '없음' }}</span>
+        <span class="sec-note">{{ notes.item }}</span>
         <NuxtLink to="/items" class="add">장비 결산 →</NuxtLink>
       </header>
       <ul v-if="itemLines.length" class="rows">
@@ -164,10 +148,25 @@ function onSaved() {
       <header class="sec-head">
         <i class="dot" />
         <h3>직접 등록</h3>
-        <span class="sec-note">{{ entries.length ? `${entries.length}건` : '없음' }}</span>
+        <span class="sec-note">{{ notes.entry }}</span>
         <button type="button" class="add" @click="openEntry(null)">+ 기록</button>
       </header>
-      <ul v-if="entries.length" class="rows">
+      <ul v-if="entries.length || sales.length" class="rows">
+        <li v-for="s in sales" :key="s.id" style="--c: var(--gain)">
+          <LedgerSaleForm v-if="editing === s.id" :date="date" :fee-rate="feeRate" :sale="s" @saved="onSaved" @cancel="editing = null" />
+          <div v-else class="r">
+            <span class="ic img"><img src="/icons/sol-erda-fragment.png" alt=""></span>
+            <span class="main">
+              <b>조각 판매 {{ s.count.toLocaleString('ko-KR') }}개</b>
+              <small class="ellipsis">개당 {{ formatKoreanNumber(s.unitPrice) }} · 수수료 {{ Math.round(s.fee * 100) }}%</small>
+            </span>
+            <b class="amt gain">+{{ formatKoreanNumber(dropSaleNet(s)) }}</b>
+            <span class="acts">
+              <LedgerAct kind="edit" label="고치기" @click="editing = s.id" />
+              <LedgerAct kind="del" label="지우기" @click="remove(`/api/ledger/sales/${s.id}`, `조각 ${s.count.toLocaleString('ko-KR')}개 판매`, dropSaleNet(s))" />
+            </span>
+          </div>
+        </li>
         <li v-for="e in entries" :key="e.id">
           <div class="r">
             <span class="ic" :class="{ img: e.icon }">
@@ -243,8 +242,13 @@ h3 {
   font-weight: 400;
 }
 .sec-note {
+  min-width: 0;
+  overflow: hidden;
   color: var(--sub);
   font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .add {
   display: inline-flex;
