@@ -1,9 +1,9 @@
 import type { H3Event } from 'h3'
 import type { PartyDoc, WeekDoc } from './db'
 import { useBotCollections } from './db'
-import { deleteDiscordReply } from './api'
+import { finishDiscordReply } from './api'
 import { PARTY_COLOR, PARTY_NOT_MEMBER, RESPONSE, partyCharacter, partyModalText, partyNotice, partyOfInteraction, partyTag, type DiscordInteraction } from './party'
-import { clearPosts, noticeMessage, patchWeek, postWeek, slotLabel, slotStart, weekConflicts } from './week'
+import { clearPosts, noticeMessage, patchWeek, postWeek, slotLabel, slotStart, weekConflicts, withWeekLock } from './week'
 
 // 버튼·모달 id: chg:open:<주>, chg:sel:<주>, chg:reason:<주>:<칸.칸>, chg:submit:<주>:<칸.칸>, chg:ok:<주>:<칸>, chg:cancel:<주>
 const REASON_MAX = 80
@@ -105,27 +105,36 @@ function changeMessage(party: PartyDoc, doc: WeekDoc) {
   }
 }
 
-export async function submitPartyChange(interaction: DiscordInteraction, event: H3Event) {
-  const ctx = await changeContext(interaction)
-  if (!ctx) return partyNotice(PARTY_NOT_MEMBER)
-  if (!ctx.doc || ctx.doc.confirmed === null) return partyNotice('아직 확정된 보스 시간이 없어요.')
-  if (ctx.doc.change) return partyNotice('이미 변경 요청이 진행 중이에요.')
-  const allowed = await changeOptions(ctx.party, ctx.doc)
-  const options = ctx.extra.split('.').map(Number).filter(slot => allowed.includes(slot))
+// 채널에 올리느라 3초를 넘길 수 있어서 먼저 답하고 뒤에서 올린다. 끝나면 시간을 고르던 개인 메시지를 지운다
+export function submitPartyChange(interaction: DiscordInteraction, event: H3Event) {
   const reason = partyModalText(interaction, 'reason').slice(0, REASON_MAX)
-  if (!options.length || !reason) return partyNotice('시간과 사유를 다시 적어 주세요.')
-
-  const doc = await patchWeek(ctx.doc, { change: { requesterId: ctx.userId, reason, options, ok: {} } })
-  await postWeek(ctx.party, doc, 'change', changeMessage(ctx.party, doc))
-  // 요청은 채널에 올라갔으므로, 시간을 고르던 개인 메시지는 지운다
-  event.waitUntil(deleteDiscordReply(interaction))
+  event.waitUntil(finishDiscordReply(interaction, async () => {
+    const fail = (message: string) => createError({ statusCode: 400, message })
+    const ctx = await changeContext(interaction)
+    if (!ctx) throw fail(PARTY_NOT_MEMBER)
+    if (!ctx.doc || ctx.doc.confirmed === null) throw fail('아직 확정된 보스 시간이 없어요.')
+    // 두 사람이 동시에 요청해도 하나만 올라가게 주를 잠그고 다시 확인한다
+    await withWeekLock(ctx.doc._id, async (fresh) => {
+      if (fresh.change) throw fail('이미 변경 요청이 진행 중이에요.')
+      const allowed = await changeOptions(ctx.party, fresh)
+      const options = ctx.extra.split('.').map(Number).filter(slot => allowed.includes(slot))
+      if (!options.length || !reason) throw fail('시간과 사유를 다시 적어 주세요.')
+      const doc = await patchWeek(fresh, { change: { requesterId: ctx.userId, reason, options, ok: {} } })
+      await postWeek(ctx.party, doc, 'change', changeMessage(ctx.party, doc))
+    })
+    return null
+  }))
   return { type: RESPONSE.deferredUpdate }
 }
 
 // 요청한 사람 말고 모두가 가능하다고 한 시간으로 바꾸고 새로 공지한다. 예전 공지·30분 전 알림·변경 요청은 지운다
 async function applyChange(party: PartyDoc, doc: WeekDoc, slot: number) {
-  const updated = await patchWeek(doc, { confirmed: slot, change: null }, ['done.remindBoss'])
-  await postWeek(party, updated, 'notice', noticeMessage(party, updated, true), ['remindBoss', 'change'])
+  await withWeekLock(doc._id, async (fresh) => {
+    // 그사이 다른 사람이 먼저 바꿨으면 다시 올리지 않는다
+    if (!fresh.change) return
+    const updated = await patchWeek(fresh, { confirmed: slot, change: null }, ['done.remindBoss'])
+    await postWeek(party, updated, 'notice', noticeMessage(party, updated, true), ['remindBoss', 'change'])
+  })
 }
 
 export async function okPartyChange(interaction: DiscordInteraction, event: H3Event) {
@@ -135,10 +144,19 @@ export async function okPartyChange(interaction: DiscordInteraction, event: H3Ev
   const slot = Number(ctx.extra)
   if (!ctx.doc || !change || !change.options.includes(slot)) return partyNotice('이 요청은 끝났어요.')
   if (ctx.userId === change.requesterId) return partyNotice('요청한 사람은 이미 가능한 것으로 쳐요.')
+  if (slotStart(ctx.doc.week, slot).getTime() <= Date.now()) return partyNotice('이미 지난 시간이에요.')
 
-  const before = change.ok[slot] ?? []
-  const ok = before.includes(ctx.userId) ? before.filter(id => id !== ctx.userId) : [...before, ctx.userId]
-  const doc = await patchWeek(ctx.doc, { [`change.ok.${slot}`]: ok })
+  // 여러 사람이 동시에 눌러도 서로 덮어쓰지 않게, 읽어 온 목록 대신 DB에서 바로 넣고 뺀다
+  const field = `change.ok.${slot}`
+  const pressed = (change.ok[slot] ?? []).includes(ctx.userId)
+  const { weeks } = await useBotCollections()
+  const doc = await weeks.findOneAndUpdate(
+    { _id: ctx.doc._id, change: { $ne: null } },
+    { ...(pressed ? { $pull: { [field]: ctx.userId } } : { $addToSet: { [field]: ctx.userId } }), $set: { updatedAt: new Date() } },
+    { returnDocument: 'after' },
+  )
+  if (!doc?.change) return partyNotice('이 요청은 끝났어요.')
+  const ok = doc.change.ok[slot] ?? []
   const everyone = ctx.party.members.every(m => m.userId === change.requesterId || ok.includes(m.userId))
   if (!everyone) return { type: RESPONSE.updateMessage, data: changeMessage(ctx.party, doc) }
   // 누른 메시지(변경 요청)를 지워야 해서, 먼저 받았다고만 답하고 뒤에서 바꾼다

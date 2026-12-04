@@ -7,7 +7,7 @@ import { useBotCollections } from './db'
 const SESSION_COOKIE = 'leda_session'
 const STATE_COOKIE = 'leda_oauth'
 const DAY_MS = 24 * 60 * 60 * 1000
-const SESSION_MS = 30 * DAY_MS
+const SESSION_MS = 90 * DAY_MS
 // 쓸 때마다 다시 늘리되, 하루에 한 번만 쿠키를 새로 굽는다
 const SESSION_REFRESH_MS = DAY_MS
 const STATE_MS = 10 * 60 * 1000

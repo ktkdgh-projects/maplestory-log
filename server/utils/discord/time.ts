@@ -1,4 +1,5 @@
 import type { PartyTimeResponse } from '#shared/types'
+import { PARTY_SLOTS_PER_DAY } from '#shared/data/party'
 import type { PartyDoc } from './db'
 import { useBotCollections } from './db'
 
@@ -15,7 +16,7 @@ export async function partyTime(party: PartyDoc, userId: string, week: string, f
     week,
     fromDay,
     partyName: party.name,
-    slots: byUser.get(userId)?.slots ?? [],
+    slots: (byUser.get(userId)?.slots ?? []).filter(slot => slot >= fromDay * PARTY_SLOTS_PER_DAY),
     saved: byUser.has(userId),
     lastWeekSlots: last?.slots ?? [],
     closed: !!weekDoc && weekDoc.phase !== 'collect',

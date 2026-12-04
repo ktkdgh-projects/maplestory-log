@@ -29,7 +29,8 @@ export async function postPartySplit(party: PartyDoc, userId: string, body: Part
   const lines = result.rows.map((row) => {
     const name = `**${partyCharacter(party, row.id)}**`
     if (row.id === sellerId) return `${name} (판매) · 남는 돈 **${meso(row.receive)}**`
-    return `${name} · 경매장에 **${meso(row.send)}**에 올리기 → 받는 돈 ${meso(row.receive)}${row.id === payer && cost ? ' (비용 포함)' : ''}`
+    const how = feeRate ? `경매장에 **${meso(row.send)}**에 올리기 → 받는 돈 ${meso(row.receive)}` : `직접 **${meso(row.send)}** 건네기`
+    return `${name} · ${how}${row.id === payer && cost ? ' (비용 포함)' : ''}`
   })
   const description = [
     `판매 **${formatKoreanNumber(sale!)}** (${meso(sale!)}) · 수수료 ${feeRate! * 100}% · ${memberIds.length}명`,

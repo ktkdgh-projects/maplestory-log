@@ -7,5 +7,6 @@ export default defineEventHandler(async (event) => {
   if (!discordTickSecret || !sameSecret(getHeader(event, 'authorization') ?? '', `Bearer ${discordTickSecret}`)) {
     throw createError({ statusCode: 401, message: 'Unauthorized' })
   }
-  return { ran: await tickParties(), expiredSplits: await expireSplits() }
+  const [ran, expiredSplits] = await Promise.all([tickParties(), expireSplits()])
+  return { ran, expiredSplits }
 })

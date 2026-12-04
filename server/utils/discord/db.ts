@@ -20,6 +20,8 @@ export interface PartyDoc {
   members: PartyMember[]
   // 채널에 고정해 둔 명단 메시지
   rosterMessageId?: string | null
+  // 채널 권한으로 명단을 마지막으로 맞춘 시각
+  rosterSyncedAt?: Date
   createdAt: Date
   updatedAt: Date
 }
@@ -66,6 +68,8 @@ export interface WeekDoc {
   change: WeekChange | null
   // 이 기능 전에 만든 주에는 없다
   posts?: { id: string, kind: WeekPostKind }[]
+  // 이 주를 고치는 중이면 시작한 시각(withWeekLock)
+  lockedAt?: Date | null
   updatedAt: Date
 }
 
@@ -97,12 +101,18 @@ async function ensureIndexes(db: Db) {
   await Promise.all([
     db.collection('parties').createIndexes([
       { key: { channelId: 1 }, unique: true },
+      // 파티원이 들어간 다른 파티 찾기, 웹 화면 로그인 확인
+      { key: { 'members.userId': 1 } },
     ]),
     db.collection('availability').createIndexes([
       { key: { userId: 1, week: 1 }, unique: true },
     ]),
     db.collection('weeks').createIndexes([
       { key: { partyId: 1, week: 1 }, unique: true },
+    ]),
+    // 정기 호출이 하루 지난 분배금 결과만 찾는다
+    db.collection('splits').createIndexes([
+      { key: { createdAt: 1 }, partialFilterExpression: { messageId: { $type: 'string' } } },
     ]),
     db.collection('rateLimits').createIndexes([
       { key: { expireAt: 1 }, expireAfterSeconds: 0 },

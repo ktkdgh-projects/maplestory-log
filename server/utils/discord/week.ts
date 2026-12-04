@@ -5,7 +5,7 @@ import type { PartyDoc, WeekCandidate, WeekDoc, WeekPostKind, WeekStep } from '.
 import { useBotCollections } from './db'
 import { deleteDiscordMessage, editDiscordMessage, sendDiscordMessage } from './api'
 import { botPageUrl, botSiteUrl } from './webAuth'
-import { PARTY_COLOR, PARTY_NOT_MEMBER, RESPONSE, partyNotice, partyOfInteraction, partyTag, type DiscordInteraction } from './party'
+import { PARTY_COLOR, PARTY_NOT_MEMBER, RESPONSE, partyNotice, partyOfInteraction, partyTag, resyncParty, type DiscordInteraction } from './party'
 
 export const WEEK_STEPS: WeekStep[] = ['announce', 'remindSubmit', 'startVote', 'askConfirm', 'autoConfirm', 'notice', 'remindBoss']
 const CANDIDATE_MAX = 10
@@ -15,6 +15,11 @@ const CANDIDATES_PER_DAY = 3
 const PRIME_SLOT = 10
 const BOSS_REMIND_MS = 30 * 60 * 1000
 const SLOT_MS = 2 * 60 * 60 * 1000
+// 보스 이만큼 전까지 정해지지 않은 일정 변경 요청은 닫고 원래 시간대로 간다
+const CHANGE_CLOSE_MS = 2 * 60 * 60 * 1000
+// 잠근 채로 서버가 죽어도 이만큼 지나면 다시 쓸 수 있다
+const LOCK_MS = 60 * 1000
+const WEEK_BUSY = '이미 처리하는 중이에요. 잠시 뒤에 다시 눌러 주세요.'
 // 봇이 꺼져 있었거나 주중에 연결한 파티는 이보다 오래 지난 단계를 뒤늦게 올리지 않는다
 const STALE_MS = 3 * 60 * 60 * 1000
 
@@ -73,6 +78,23 @@ export async function partyWeek(partyId: ObjectId, week: string): Promise<WeekDo
   return doc!
 }
 
+// 같은 주를 두 곳에서 동시에 고치면(버튼 두 번, 정기 호출과 겹침) 공지가 두 번 올라가서 한 번에 하나만 돌린다. 누가 잡고 있으면 409
+export async function withWeekLock<T>(weekId: ObjectId, run: (doc: WeekDoc) => Promise<T>): Promise<T> {
+  const { weeks } = await useBotCollections()
+  const doc = await weeks.findOneAndUpdate(
+    { _id: weekId, $or: [{ lockedAt: null }, { lockedAt: { $lt: new Date(Date.now() - LOCK_MS) } }] },
+    { $set: { lockedAt: new Date() } },
+    { returnDocument: 'after' },
+  )
+  if (!doc) throw createError({ statusCode: 409, message: WEEK_BUSY })
+  try {
+    return await run(doc)
+  }
+  finally {
+    await weeks.updateOne({ _id: weekId }, { $set: { lockedAt: null } })
+  }
+}
+
 // 'done.notice' 같은 점 표기 키도 받는다
 export async function patchWeek(doc: WeekDoc, set: Record<string, unknown>, unset: string[] = []): Promise<WeekDoc> {
   const { weeks } = await useBotCollections()
@@ -120,15 +142,20 @@ async function weekCandidates(party: PartyDoc, week: string, fromDay: number): P
   return [...spread, ...rest].slice(0, CANDIDATE_MAX)
 }
 
-function weekTally(doc: WeekDoc): Map<number, number> {
+// 지금 명단에 있는 사람의 표만 센다. 채널을 떠난 사람의 표가 남아도 결과가 흔들리지 않게
+export function memberVotes(party: PartyDoc, doc: WeekDoc): number[] {
+  return party.members.flatMap(m => (doc.votes[m.userId] === undefined ? [] : [doc.votes[m.userId]!]))
+}
+
+function weekTally(party: PartyDoc, doc: WeekDoc): Map<number, number> {
   const tally = new Map<number, number>()
-  for (const slot of Object.values(doc.votes)) tally.set(slot, (tally.get(slot) ?? 0) + 1)
+  for (const slot of memberVotes(party, doc)) tally.set(slot, (tally.get(slot) ?? 0) + 1)
   return tally
 }
 
 // 표가 많은 순서. 표가 같으면 후보를 뽑을 때의 순서(금·토 우선)가 앞선 쪽이 위
-export function weekRanking(doc: WeekDoc) {
-  const tally = weekTally(doc)
+export function weekRanking(party: PartyDoc, doc: WeekDoc) {
+  const tally = weekTally(party, doc)
   return doc.candidates.map(c => ({ ...c, votes: tally.get(c.slot) ?? 0 })).sort((a, b) => b.votes - a.votes)
 }
 
@@ -155,7 +182,7 @@ function voteMessage(party: PartyDoc, doc: WeekDoc) {
   const closed = doc.phase !== 'vote'
   const ids = party.members.map(m => m.userId)
   const footer = closed ? '투표가 끝났어요. 파티장이 결과를 보고 확정해요' : '가장 좋은 시간 하나를 눌러 주세요. 다시 누르면 바뀌어요'
-  const lines = weekRanking(doc).map((c, i) => `${i + 1}위 · **${slotLabel(doc.week, c.slot)}** · ${c.votes}표${c.missing ? ' · 한 명 안 됨' : ''}`)
+  const lines = weekRanking(party, doc).map((c, i) => `${i + 1}위 · **${slotLabel(doc.week, c.slot)}** · ${c.votes}표${c.missing ? ' · 한 명 안 됨' : ''}`)
   const voters = party.members.map(m => `${doc.votes[m.userId] !== undefined ? '✅' : '⬜'} ${m.character}`).join('  ')
   const buttons = doc.candidates.map(c => ({ type: 2, style: 1, label: slotLabel(doc.week, c.slot), custom_id: `vote:${doc.week}:${c.slot}` }))
   return {
@@ -163,7 +190,7 @@ function voteMessage(party: PartyDoc, doc: WeekDoc) {
     content: tags(ids),
     embeds: [{
       title: `🗳️ 보스 시간 투표${closed ? ' · 마감' : ''}`,
-      description: `${lines.join('\n')}\n\n**투표 ${Object.keys(doc.votes).length} / ${party.members.length}** · ${voters}${closed ? '' : `\n마감 ${stamp(weekStepTime(doc, 'askConfirm')!, 'R')}`}`,
+      description: `${lines.join('\n')}\n\n**투표 ${memberVotes(party, doc).length} / ${party.members.length}** · ${voters}${closed ? '' : `\n마감 ${stamp(weekStepTime(doc, 'askConfirm')!, 'R')}`}`,
       color: PARTY_COLOR,
       footer: { text: footer },
     }],
@@ -181,7 +208,7 @@ async function refreshVoteMessage(party: PartyDoc, doc: WeekDoc) {
 export function noticeMessage(party: PartyDoc, doc: WeekDoc, changed = false) {
   const slot = doc.confirmed!
   // 확정하면 투표 메시지가 지워지므로, 표를 받은 시간만 공지에 남긴다
-  const voted = weekRanking(doc).filter(c => c.votes > 0).map(c => `${slotLabel(doc.week, c.slot)} · ${c.votes}표${c.slot === slot ? ' ← 확정' : ''}`)
+  const voted = weekRanking(party, doc).filter(c => c.votes > 0).map(c => `${slotLabel(doc.week, c.slot)} · ${c.votes}표${c.slot === slot ? ' ← 확정' : ''}`)
   return partyCard(
     changed ? '🔁 보스 시간이 바뀌었어요' : '📢 이번 주 보스 시간',
     `## ${slotLabel(doc.week, slot)}\n${stamp(slotStart(doc.week, slot), 'R')}${voted.length ? `\n\n**투표 결과**\n${voted.join('\n')}` : ''}`,
@@ -205,10 +232,10 @@ export async function clearPosts(party: PartyDoc, doc: WeekDoc, kinds: WeekPostK
   return updated!
 }
 
-// 같은 종류의 예전 메시지와 끝난 단계의 메시지를 지우고 새로 올린다. 채널에는 지금 단계 메시지만 남는다
+// 새로 올린 뒤 같은 종류의 예전 메시지와 끝난 단계의 메시지를 지운다. 채널에는 지금 단계 메시지만 남는다
 export async function postWeek(party: PartyDoc, doc: WeekDoc, kind: WeekPostKind, body: object, clear: WeekPostKind[] = []): Promise<{ doc: WeekDoc, id: string }> {
-  const cleared = await clearPosts(party, doc, [kind, ...clear])
   const message = await sendDiscordMessage(party.channelId, body)
+  const cleared = await clearPosts(party, doc, [kind, ...clear])
   const { weeks } = await useBotCollections()
   const updated = await weeks.findOneAndUpdate({ _id: cleared._id }, { $push: { posts: { id: message.id, kind } }, $set: { updatedAt: new Date() } }, { returnDocument: 'after' })
   return { doc: updated!, id: message.id }
@@ -248,10 +275,10 @@ export async function runWeekStep(party: PartyDoc, doc: WeekDoc, step: WeekStep)
       await post('empty', partyCard('😵 모두 되는 시간이 없어요', '파티원과 시간을 다시 맞춰 주세요.', [party.leaderId]))
     }
     else {
-      doc = await patchWeek(doc, { phase: 'vote', candidates, votes: {} })
-      // 투표가 열리면 시간 적기 알림과 태그는 할 일이 끝났으니 지운다
-      const id = await post('vote', voteMessage(party, doc), ['announce', 'remindSubmit', 'empty'])
-      doc = await patchWeek(doc, { voteMessageId: id })
+      // 투표 메시지를 먼저 올리고 단계를 바꿔야, 올리다 실패해도 다음 호출에서 다시 연다
+      const opening = { ...doc, phase: 'vote' as const, candidates, votes: {} }
+      const id = await post('vote', voteMessage(party, opening), ['announce', 'remindSubmit', 'empty'])
+      doc = await patchWeek(doc, { phase: 'vote', candidates, votes: {}, voteMessageId: id })
     }
   }
   else if (step === 'askConfirm' && doc.phase === 'vote') {
@@ -263,7 +290,7 @@ export async function runWeekStep(party: PartyDoc, doc: WeekDoc, step: WeekStep)
   else if (step === 'autoConfirm' && (doc.phase === 'vote' || doc.phase === 'decide')) {
     // 파티장이 확정하지 않았으면 순위가 가장 높은 후보로 정한다
     const conflicts = await weekConflicts(party, doc.week)
-    const best = weekRanking(doc).find(c => !conflicts.has(c.slot))
+    const best = weekRanking(party, doc).find(c => !conflicts.has(c.slot))
     if (best) doc = await confirmWeek(party, doc, best.slot)
   }
   else if (step === 'notice' && doc.confirmed !== null) {
@@ -285,34 +312,50 @@ export function partyCycleWeek(now = new Date()): string {
 // 5분마다 깨워져서, 시각이 지났는데 아직 안 한 단계를 차례로 돌린다
 export async function tickParties(now = new Date()): Promise<number> {
   const { parties, weeks } = await useBotCollections()
-  let ran = 0
-  for (const party of await parties.find().toArray()) {
+  // 파티끼리는 겹치는 게 없어서 함께 돌린다
+  const counts = await Promise.all((await parties.find().toArray()).map(async (found) => {
+    let ran = 0
     try {
+      const party = await resyncParty(found, now)
       await partyWeek(party._id, partyCycleWeek(now))
-      for (let doc of await weeks.find({ partyId: party._id, week: { $gte: addDays(kstDateOf(now), -14) } }).toArray()) {
-        // 보스 주가 끝나면(다음 목요일) 그 주에 올린 메시지를 모두 지운다
-        if (addDays(doc.week, 7) <= kstDateOf(now)) {
-          if (doc.posts?.length) await clearPosts(party, doc, 'all')
-          continue
-        }
-        for (const step of WEEK_STEPS) {
-          const at = weekStepTime(doc, step)
-          if (!at || at > now || doc.done[step]) continue
-          doc = now.getTime() - at.getTime() > STALE_MS ? await patchWeek(doc, { [`done.${step}`]: now }) : await runWeekStep(party, doc, step)
-          ran++
-        }
-        // 보스 시간이 끝나면(20~22시면 22시) 공지와 30분 전 알림, 남은 변경 요청을 지운다
-        if (doc.confirmed !== null && slotStart(doc.week, doc.confirmed).getTime() + SLOT_MS <= now.getTime()) {
-          doc = await clearPosts(party, doc, ['notice', 'remindBoss', 'change'])
-          if (doc.change) await patchWeek(doc, { change: null })
-        }
+      for (const found of await weeks.find({ partyId: party._id, week: { $gte: addDays(kstDateOf(now), -14) } }).toArray()) {
+        // 파티장이 이 주를 고치는 중이면 이번 차례는 건너뛰고 다음 호출에 본다
+        ran += await withWeekLock(found._id, async (locked) => {
+          let doc = locked
+          let count = 0
+          // 보스 주가 끝나면(다음 목요일) 그 주에 올린 메시지를 모두 지운다
+          if (addDays(doc.week, 7) <= kstDateOf(now)) {
+            if (doc.posts?.length) await clearPosts(party, doc, 'all')
+            return 0
+          }
+          for (const step of WEEK_STEPS) {
+            const at = weekStepTime(doc, step)
+            if (!at || at > now || doc.done[step]) continue
+            doc = now.getTime() - at.getTime() > STALE_MS ? await patchWeek(doc, { [`done.${step}`]: now }) : await runWeekStep(party, doc, step)
+            count++
+          }
+          const bossAt = doc.confirmed === null ? null : slotStart(doc.week, doc.confirmed).getTime()
+          // 보스 시간이 끝나면(20~22시면 22시) 공지와 30분 전 알림, 남은 변경 요청을 지운다
+          if (bossAt !== null && bossAt + SLOT_MS <= now.getTime()) {
+            doc = await clearPosts(party, doc, ['notice', 'remindBoss', 'change'])
+            if (doc.change) await patchWeek(doc, { change: null })
+          }
+          else if (bossAt !== null && doc.change && bossAt - CHANGE_CLOSE_MS <= now.getTime()) {
+            doc = await patchWeek(await clearPosts(party, doc, ['change']), { change: null })
+          }
+          return count
+        }).catch((error) => {
+          if ((error as { statusCode?: number })?.statusCode === 409) return 0
+          throw error
+        })
       }
     }
     catch (error) {
-      console.error('[leda] 단계 실행 실패', party.name, String((error as Error)?.message ?? error))
+      console.error('[leda] 단계 실행 실패', found.name, String((error as Error)?.message ?? error))
     }
-  }
-  return ran
+    return ran
+  }))
+  return counts.reduce((n, c) => n + c, 0)
 }
 
 export async function castPartyVote(interaction: DiscordInteraction) {

@@ -6,6 +6,7 @@ import { runLeaderAction } from '../../utils/discord/leader'
 import { askPartyChangeReason, cancelPartyChange, okPartyChange, openPartyChange, pickPartyChange, submitPartyChange } from '../../utils/discord/change'
 
 const INTERACTION = { ping: 1, command: 2, component: 3, modalSubmit: 5 } as const
+const MAX_AGE_SEC = 5 * 60
 type Handler = (interaction: DiscordInteraction, event: H3Event) => unknown
 
 // id가 이 글자로 시작하는 버튼·선택 메뉴
@@ -33,7 +34,8 @@ export default defineEventHandler(async (event) => {
   const body = await readRawBody(event, 'utf8') ?? ''
   const signature = getHeader(event, 'x-signature-ed25519') ?? ''
   const timestamp = getHeader(event, 'x-signature-timestamp') ?? ''
-  if (!discordPublicKey || !verifyDiscordSignature(body, signature, timestamp, discordPublicKey)) {
+  const fresh = Math.abs(Date.now() / 1000 - Number(timestamp)) <= MAX_AGE_SEC
+  if (!discordPublicKey || !fresh || !verifyDiscordSignature(body, signature, timestamp, discordPublicKey)) {
     throw createError({ statusCode: 401, message: 'invalid request signature' })
   }
 

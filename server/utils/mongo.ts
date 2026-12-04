@@ -58,6 +58,8 @@ async function ensureIndexes(db: Db) {
     ]),
     db.collection('itemSheets').createIndexes([
       { key: { userId: 1, order: 1 } },
+      // 캐릭터 이름이 바뀌면 연결된 시트 이름도 바꾼다
+      { key: { ocid: 1 } },
     ]),
     db.collection('itemRows').createIndexes([
       { key: { userId: 1, sheetId: 1, order: 1 } },
@@ -75,14 +77,20 @@ async function ensureIndexes(db: Db) {
     db.collection('memos').createIndexes([
       { key: { userId: 1, createdAt: -1 } },
     ]),
+    // 날짜 범위로 읽고 날짜·적은 순서로 늘어놓으므로 createdAt까지 둔다
     db.collection('hunts').createIndexes([
       { key: { userId: 1, date: -1 } },
+      { key: { userId: 1, date: 1, createdAt: 1 } },
     ]),
     db.collection('dropSales').createIndexes([
       { key: { userId: 1, date: 1 } },
+      { key: { userId: 1, date: 1, createdAt: 1 } },
     ]),
     db.collection('mesoEntries').createIndexes([
       { key: { userId: 1, date: 1 } },
+      { key: { userId: 1, date: 1, createdAt: 1 } },
+      // 조각 판매(경매장 판매 · 솔 에르다 조각)만 골라 시세와 판 개수를 센다
+      { key: { userId: 1, type: 1, item: 1, date: -1 } },
     ]),
     db.collection('bossRosters').createIndexes([
       { key: { userId: 1 }, unique: true },
@@ -93,6 +101,8 @@ async function ensureIndexes(db: Db) {
     db.collection('bossClears').createIndexes([
       { key: { userId: 1, ocid: 1, period: 1, bossId: 1 }, unique: true },
       { key: { userId: 1, date: 1 } },
+      // 보스 수입 화면은 그 주(와 그 달) 기록을 캐릭터 상관없이 받는다
+      { key: { userId: 1, period: 1 } },
     ]),
     db.collection('cache').createIndexes([
       { key: { expireAt: 1 }, expireAfterSeconds: 0 },

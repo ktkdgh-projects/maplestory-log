@@ -1,11 +1,11 @@
 import type { H3Event } from 'h3'
 import type { PartyDoc, PartyMember } from './db'
 import { useBotCollections } from './db'
-import { channelViewers, originalReplyId, pinDiscordMessage, unpinDiscordMessage } from './api'
+import { channelViewers, editDiscordMessage, editDiscordReply, finishDiscordReply, pinDiscordMessage, unpinDiscordMessage } from './api'
 import { botPageUrl } from './webAuth'
 
 // 디스코드 응답·컴포넌트 번호 (https://discord.com/developers/docs/interactions/receiving-and-responding)
-export const RESPONSE = { pong: 1, message: 4, deferredUpdate: 6, updateMessage: 7, modal: 9 } as const
+export const RESPONSE = { pong: 1, message: 4, deferredMessage: 5, deferredUpdate: 6, updateMessage: 7, modal: 9 } as const
 export const PARTY_EPHEMERAL = 64
 export const PARTY_COLOR = 0xF2851E
 const CHARACTER_MAX = 12
@@ -61,7 +61,7 @@ export function partyModalText(interaction: DiscordInteraction, customId: string
 }
 
 // 파티 채널에 걸어 두는 명단 메시지. 캐릭터를 바꾸거나 명단을 새로 받을 때마다 이 메시지를 고쳐 쓴다
-function rosterMessage(party: PartyDoc, event: H3Event) {
+function rosterMessage(party: PartyDoc, event?: H3Event) {
   return {
     embeds: [{
       title: `${party.name} 파티`,
@@ -110,33 +110,57 @@ export async function connectParty(interaction: DiscordInteraction, event: H3Eve
   if (!interaction.guild_id || !interaction.channel_id || !interaction.member) return partyNotice(NOT_IN_CHANNEL)
   if (!name) return partyNotice('파티 이름을 적어 주세요.')
 
+  const { guild_id: guildId, channel_id: channelId, member } = interaction
+  // 서버 멤버 목록을 받느라 3초를 넘기기 쉬워서, 먼저 「생각하는 중」으로 답하고 명단은 뒤에서 채운다
+  let party: PartyDoc | null = null
+  event.waitUntil(finishDiscordReply(interaction, async () => {
+    const { parties } = await useBotCollections()
+    const before = await parties.findOne({ channelId })
+    const members = await syncedMembers(guildId, channelId, before?.members ?? [])
+    const now = new Date()
+    party = await parties.findOneAndUpdate(
+      { channelId },
+      {
+        $set: { guildId, name, leaderId: member.user.id, members, rosterSyncedAt: now, updatedAt: now },
+        $setOnInsert: { channelId, createdAt: now },
+      },
+      { upsert: true, returnDocument: 'after' },
+    )
+    return rosterMessage(party!, event)
+  }).then(id => (id && party ? pinRoster(party, id) : undefined)))
+  return { type: RESPONSE.deferredMessage }
+}
+
+const ROSTER_SYNC_MS = 6 * 60 * 60 * 1000
+const rosterKey = (members: PartyMember[]) => members.map(m => `${m.userId}:${m.character}`).sort().join()
+
+// 정기 호출에서 몇 시간마다 명단을 채널 권한으로 다시 맞춘다. 바뀌었으면 고정해 둔 명단 메시지도 고친다
+export async function resyncParty(party: PartyDoc, now = new Date()): Promise<PartyDoc> {
+  if (party.rosterSyncedAt && now.getTime() - party.rosterSyncedAt.getTime() < ROSTER_SYNC_MS) return party
+  const members = await syncedMembers(party.guildId, party.channelId, party.members)
+  const changed = rosterKey(members) !== rosterKey(party.members)
   const { parties } = await useBotCollections()
-  const before = await parties.findOne({ channelId: interaction.channel_id })
-  const members = await syncedMembers(interaction.guild_id, interaction.channel_id, before?.members ?? [])
-  const now = new Date()
-  const party = await parties.findOneAndUpdate(
-    { channelId: interaction.channel_id },
-    {
-      $set: { guildId: interaction.guild_id, name, leaderId: interaction.member.user.id, members, updatedAt: now },
-      $setOnInsert: { channelId: interaction.channel_id, createdAt: now },
-    },
-    { upsert: true, returnDocument: 'after' },
-  )
-  // 답으로 올린 명단 메시지는 보낸 뒤에야 id를 알 수 있어서 뒤에서 고정한다
-  event.waitUntil(originalReplyId(interaction).then(id => pinRoster(party!, id)).catch(() => {}))
-  return { type: RESPONSE.message, data: rosterMessage(party!, event) }
+  const updated = await parties.findOneAndUpdate({ _id: party._id }, { $set: { ...(changed && { members, updatedAt: now }), rosterSyncedAt: now } }, { returnDocument: 'after' })
+  if (changed && updated?.rosterMessageId) await editDiscordMessage(party.channelId, updated.rosterMessageId, rosterMessage(updated)).catch(error => console.error('[leda] 명단 메시지 고치기 실패', String(error?.message ?? error)))
+  return updated ?? party
 }
 
 export async function refreshParty(interaction: DiscordInteraction, event: H3Event) {
   if (!interaction.guild_id || !interaction.channel_id) return partyNotice(NOT_IN_CHANNEL)
-  const { parties } = await useBotCollections()
-  const party = await parties.findOne({ channelId: interaction.channel_id })
-  if (!party) return partyNotice('이 채널은 아직 파티로 연결되지 않았어요.')
-  const members = await syncedMembers(interaction.guild_id, interaction.channel_id, party.members)
-  const updated = await parties.findOneAndUpdate({ _id: party._id }, { $set: { members, updatedAt: new Date() } }, { returnDocument: 'after' })
-  // 예전에 올린 명단도 새로고침하면 고정된다
-  if (interaction.message) event.waitUntil(pinRoster(updated!, interaction.message.id))
-  return { type: RESPONSE.updateMessage, data: rosterMessage(updated!, event) }
+  const { guild_id: guildId, channel_id: channelId, message } = interaction
+  // 서버 멤버 목록을 받느라 3초를 넘기기 쉬워서, 먼저 받았다고만 답하고 명단 메시지는 뒤에서 고친다
+  event.waitUntil((async () => {
+    const { parties } = await useBotCollections()
+    const party = await parties.findOne({ channelId })
+    if (!party) return
+    const members = await syncedMembers(guildId, channelId, party.members)
+    const now = new Date()
+    const updated = await parties.findOneAndUpdate({ _id: party._id }, { $set: { members, rosterSyncedAt: now, updatedAt: now } }, { returnDocument: 'after' })
+    await editDiscordReply(interaction, rosterMessage(updated!, event))
+    // 예전에 올린 명단도 새로고침하면 고정된다
+    if (message) await pinRoster(updated!, message.id)
+  })().catch(error => console.error('[leda] 명단 새로고침 실패', String((error as Error)?.message ?? error))))
+  return { type: RESPONSE.deferredUpdate }
 }
 
 export async function askPartyCharacter(interaction: DiscordInteraction) {

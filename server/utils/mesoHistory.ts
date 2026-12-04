@@ -130,7 +130,7 @@ export async function mesoHistory(userId: ObjectId, from: string, to: string): P
   return {
     from,
     to,
-    balance: balanceDate && balance !== null ? { checkedAt: balanceDate, checked: balance, current: await currentBalance(userId, balanceDate, balance) } : null,
+    balance: balanceDate && balance !== null ? { checkedAt: balanceDate, checked: balance, current: running !== null && to >= kstToday() ? running : await currentBalance(userId, balanceDate, balance) } : null,
     totals,
     days,
     series,

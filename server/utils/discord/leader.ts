@@ -1,12 +1,12 @@
 import type { H3Event } from 'h3'
 import type { PartyLeadAction, PartyLeadResponse } from '#shared/types'
-import { PARTY_SLOT_COUNT, PARTY_SLOTS_PER_DAY } from '#shared/data/party'
+import { PARTY_SLOTS_PER_DAY } from '#shared/data/party'
 import type { PartyDoc, WeekDoc, WeekStep } from './db'
 import { useBotCollections } from './db'
-import { deleteDiscordReply } from './api'
+import { finishDiscordReply } from './api'
 import { PARTY_COLOR, PARTY_EPHEMERAL, PARTY_NOT_MEMBER, RESPONSE, partyNotice, partyOfInteraction, type DiscordInteraction } from './party'
 import { partyOfBotUser } from './webAuth'
-import { WEEK_STEPS, clearPosts, confirmWeek, partyWeek, patchWeek, runWeekStep, slotStart, slotLabel, weekConflicts, weekRanking, weekStepTime } from './week'
+import { WEEK_STEPS, clearPosts, confirmWeek, partyWeek, patchWeek, runWeekStep, slotLabel, memberVotes, weekConflicts, weekRanking, weekStepTime, withWeekLock } from './week'
 
 // 버튼 id: lead:confirm:<주>, lead:pick:<칸>:<주>
 const STEP_LABELS: Record<WeekStep, string> = {
@@ -43,7 +43,7 @@ export async function leaderState(party: PartyDoc, doc: WeekDoc, note = ''): Pro
     note,
     phase: doc.phase,
     members: party.members.map(m => ({ character: m.character, submitted: slotsOf.has(m.userId), voted: doc.votes[m.userId] !== undefined, slots: slotsOf.get(m.userId) ?? null })),
-    candidates: weekRanking(doc).map(c => ({ slot: c.slot, label: slotLabel(doc.week, c.slot), votes: c.votes, missing: c.missing, conflict: conflicts.has(c.slot) })),
+    candidates: weekRanking(party, doc).map(c => ({ slot: c.slot, label: slotLabel(doc.week, c.slot), votes: c.votes, missing: c.missing, conflict: conflicts.has(c.slot) })),
     confirmed: doc.confirmed === null ? null : { slot: doc.confirmed, label: slotLabel(doc.week, doc.confirmed) },
     steps: WEEK_STEPS.map(step => ({ key: step, label: STEP_LABELS[step], at: weekStepTime(doc, step)?.toISOString() ?? null, done: !!doc.done[step] })),
     changeOpen: !!doc.change,
@@ -60,7 +60,8 @@ async function restartCustomWeek(party: PartyDoc, doc: WeekDoc, deadline: string
   const end = new Date(deadline ?? '')
   if (!Number.isInteger(fromDay) || fromDay! < 0 || fromDay! > 6) throw createError({ statusCode: 400, message: '받을 요일을 골라 주세요.' })
   if (Number.isNaN(end.getTime()) || end.getTime() <= Date.now()) throw createError({ statusCode: 400, message: '마감은 지금보다 뒤로 정해 주세요.' })
-  if (end.getTime() + CUSTOM_OFFSETS.notice! >= slotStart(doc.week, PARTY_SLOT_COUNT - 1).getTime()) throw createError({ statusCode: 400, message: '마감이 너무 늦어요. 그 주 수요일 밤보다 6시간 넘게 앞이어야 해요.' })
+  // 월요일 0시에 시간표·파티장 화면이 다음 주로 넘어가므로, 자동 확정까지 그 전에 끝나야 한다
+  if (end.getTime() + CUSTOM_OFFSETS.autoConfirm! > kstDayStart(addDays(doc.week, 4)).getTime()) throw createError({ statusCode: 400, message: '마감이 너무 늦어요. 그 주 일요일 저녁 6시까지 정해 주세요.' })
 
   const now = new Date()
   const steps = Object.fromEntries(Object.entries(CUSTOM_OFFSETS).map(([step, offset]) => [step, new Date(end.getTime() + offset)]))
@@ -74,15 +75,21 @@ async function restartCustomWeek(party: PartyDoc, doc: WeekDoc, deadline: string
   return runWeekStep(party, fresh, 'announce')
 }
 
-// 파티장이 누른 동작 하나를 처리하고, 바뀐 주와 알려 줄 말을 돌려준다
-export async function leaderAct(party: PartyDoc, doc: WeekDoc, { action, step, slot, deadline, fromDay }: PartyLeadAction): Promise<{ doc: WeekDoc, note: string }> {
+// 파티장이 누른 동작 하나를 처리하고, 바뀐 주와 알려 줄 말을 돌려준다. 두 번 눌러도 한 번만 돌게 주를 잠근다
+export function leaderAct(party: PartyDoc, week: WeekDoc, action: PartyLeadAction): Promise<{ doc: WeekDoc, note: string }> {
+  return withWeekLock(week._id, doc => actOnWeek(party, doc, action))
+}
+
+async function actOnWeek(party: PartyDoc, doc: WeekDoc, { action, step, slot, deadline, fromDay }: PartyLeadAction): Promise<{ doc: WeekDoc, note: string }> {
   const bad = (message: string) => createError({ statusCode: 400, message })
   if (action === 'custom') return { doc: await restartCustomWeek(party, doc, deadline, fromDay), note: '이번 주만 다른 일정으로 다시 시작했어요. 채널에 알림을 올렸어요.' }
   if (action === 'run') {
     if (!step || !WEEK_STEPS.includes(step)) throw bad('없는 단계예요.')
+    const before = new Set((doc.posts ?? []).map(p => p.id))
     const updated = await runWeekStep(party, doc, step)
-    const failed = step === 'startVote' && updated.phase !== 'vote'
-    return { doc: updated, note: failed ? '모두 되는 시간이 없어서 투표를 열지 못했어요.' : `${STEP_LABELS[step]}: 채널에 올렸어요.` }
+    const posted = (updated.posts ?? []).some(p => !before.has(p.id))
+    if (step === 'startVote' && updated.phase !== 'vote') return { doc: updated, note: '모두 되는 시간이 없어서 투표를 열지 못했어요.' }
+    return { doc: updated, note: posted ? `${STEP_LABELS[step]}: 채널에 올렸어요.` : `${STEP_LABELS[step]}: 지금은 올릴 게 없어요.` }
   }
   if (action === 'pick') {
     if (slot === undefined || !doc.candidates.some(c => c.slot === slot) || (await weekConflicts(party, doc.week)).has(slot)) throw bad('고를 수 없는 시간이에요.')
@@ -94,38 +101,50 @@ export async function leaderAct(party: PartyDoc, doc: WeekDoc, { action, step, s
 // 채널의 "결과 보고 확정" 버튼: 투표 결과를 보고 그 자리에서 고른다. 파티원의 다른 일정과 겹치는 시간은 고를 수 없다
 async function confirmPanel(party: PartyDoc, doc: WeekDoc) {
   const conflicts = await weekConflicts(party, doc.week)
-  const ranking = weekRanking(doc)
+  const ranking = weekRanking(party, doc)
   const lines = ranking.map((c, i) => `${i + 1}위 · **${slotLabel(doc.week, c.slot)}** · ${c.votes}표${c.missing ? ' · 한 명 안 됨' : ''}${conflicts.has(c.slot) ? ' · 파티원 일정과 겹쳐요' : ''}`)
   const picks = ranking.map(c => ({ type: 2, style: c.slot === doc.confirmed ? 3 : 1, label: slotLabel(doc.week, c.slot), custom_id: `lead:pick:${c.slot}:${doc.week}`, disabled: conflicts.has(c.slot) }))
   return {
     embeds: [{
-      title: `투표 결과 · ${Object.keys(doc.votes).length} / ${party.members.length}명 투표`,
+      title: `투표 결과 · ${memberVotes(party, doc).length} / ${party.members.length}명 투표`,
       description: `${lines.join('\n')}\n\n확정할 시간을 눌러 주세요.`,
       color: PARTY_COLOR,
     }],
     components: [picks.slice(0, 5), picks.slice(5)].filter(row => row.length).map(components => ({ type: 1, components })),
-    flags: PARTY_EPHEMERAL,
     allowed_mentions: { parse: [] },
   }
 }
 
-export async function runLeaderAction(interaction: DiscordInteraction, event: H3Event) {
-  const found = await partyOfInteraction(interaction)
-  if (!found) return partyNotice(PARTY_NOT_MEMBER)
-  if (found.userId !== found.party.leaderId) return partyNotice(LEADER_ONLY)
-
-  const parts = interaction.data!.custom_id!.split(':')
-  const doc = await partyWeek(found.party._id, parts.at(-1)!)
-  if (parts[1] === 'confirm') {
-    if (!doc.candidates.length) return partyNotice('아직 투표 후보가 없어요.')
-    return { type: RESPONSE.message, data: await confirmPanel(found.party, doc) }
+// 서버가 막 깨어나 DB에 붙거나 공지를 올리면 3초를 넘기므로, 누르자마자 「처리 중」으로 답하고 뒤에서 처리한다
+export function runLeaderAction(interaction: DiscordInteraction, event: H3Event) {
+  const [, action, ...rest] = interaction.data!.custom_id!.split(':')
+  const week = rest.at(-1)!
+  const leaderParty = async () => {
+    const found = await partyOfInteraction(interaction)
+    if (!found) throw createError({ statusCode: 403, message: PARTY_NOT_MEMBER })
+    if (found.userId !== found.party.leaderId) throw createError({ statusCode: 403, message: LEADER_ONLY })
+    return { party: found.party, doc: await partyWeek(found.party._id, week) }
   }
-  if (parts[1] === 'pick') {
-    // 공지까지 올리면 디스코드 응답 제한 3초를 넘길 수 있어서 뒤에서 확정하고, 나만 보이던 결과 창은 지운다
-    event.waitUntil(leaderAct(found.party, doc, { action: 'pick', slot: Number(parts[2]) })
-      .catch(error => console.error('[leda] 확정 실패', String(error?.message ?? error)))
-      .then(() => deleteDiscordReply(interaction)))
-    return { type: RESPONSE.deferredUpdate }
+
+  if (action === 'confirm') {
+    event.waitUntil(finishDiscordReply(interaction, async () => {
+      const { party, doc } = await leaderParty()
+      if (!doc.candidates.length) throw createError({ statusCode: 400, message: '아직 투표 후보가 없어요.' })
+      return confirmPanel(party, doc)
+    }))
+    // 나만 보이는 「생각하는 중…」 답을 먼저 띄운다
+    return { type: RESPONSE.deferredMessage, data: { flags: PARTY_EPHEMERAL } }
+  }
+  if (action === 'pick') {
+    const slot = Number(rest[0])
+    // 확정이 끝나면 채널에 공지가 올라가므로, 나만 보이던 결과 창은 지운다
+    event.waitUntil(finishDiscordReply(interaction, async () => {
+      const { party, doc } = await leaderParty()
+      await leaderAct(party, doc, { action: 'pick', slot })
+      return null
+    }))
+    // 누른 즉시 버튼을 걷어 내 한 번 더 누를 수 없게 하고, 처리 중인 걸 보여 준다
+    return { type: RESPONSE.updateMessage, data: { content: `⏳ **${slotLabel(week, slot)}**로 확정하는 중이에요…`, embeds: [], components: [] } }
   }
   return partyNotice('아직 없는 기능이에요.')
 }

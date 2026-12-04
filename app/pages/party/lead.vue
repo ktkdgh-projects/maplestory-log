@@ -133,7 +133,7 @@ const tableRows = computed(() => {
           <li v-for="m in data.members" :key="m.character" :class="{ on: m.submitted }">{{ m.character }}</li>
         </ul>
         <div class="actions">
-          <button type="button" class="btn compact" :disabled="busy" @click="run('announce')">알림 올리기</button>
+          <button type="button" class="btn compact" :disabled="busy || data.phase !== 'collect'" @click="run('announce')">알림 올리기</button>
           <button type="button" class="btn ghost compact" :disabled="busy || data.phase !== 'collect'" @click="run('remindSubmit')">미제출자 태그</button>
         </div>
         <ul class="autos">
