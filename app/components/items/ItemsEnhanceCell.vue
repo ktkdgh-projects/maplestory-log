@@ -40,9 +40,13 @@ const setCopy = (key: string, input: string) => {
   draft.value = { ...draft.value, [key]: manTextToMeso(input) }
 }
 const copiesDirty = computed(() => shownCopies.value.some(c => (draft.value[c.key] || null) !== c.price))
+// 표 칸은 저장된 값으로, 창 안에서는 적고 있는 값으로 센다
 const unpriced = computed(() => shownCopies.value.filter(c => !c.price).length)
-const destroys = computed(() => new Set(shownCopies.value.map(c => c.key.split(':')[0])).size)
+const missing = computed(() => shownCopies.value.filter(c => !draftOf(c.key)).length)
 // 기록 첫날 전 노작 값은 손대지 않고 그대로 보낸다
+function saveCopiesIfDirty() {
+  if (copiesDirty.value) saveCopies()
+}
 function saveCopies() {
   emit('saveCopies', props.copies.map(c => (c.date >= ENHANCE_RECORD_FROM ? { ...c, price: draft.value[c.key] || null } : c)))
 }
@@ -96,6 +100,9 @@ async function useRecord() {
   emit('setManual', false)
 }
 
+// 날짜 옆에 오늘이면 「오늘」을 붙인다
+const dayText = (date: string) => (date === today ? '오늘' : formatDay(date))
+
 const reviewLink = (day: string) => (props.ocid ? { path: '/review', query: { ocid: props.ocid, date: day } } : null)
 </script>
 
@@ -130,33 +137,34 @@ const reviewLink = (day: string) => (props.ocid ? { path: '/review', query: { oc
       <template v-if="byRecord">
         <section v-if="shownCopies.length" class="block copies-block">
           <header>
-            <b>터져서 쓴 노작</b>
-            <small class="muted">파괴 {{ destroys }}번 · {{ shownCopies.length }}개{{ unpriced ? ` · ${unpriced}개 남음` : '' }}</small>
+            <b>터져서 쓴 노작 {{ shownCopies.length }}개</b>
+            <span class="state" :class="{ done: !missing }">{{ missing ? `${missing}개 남음` : '✓ 다 적음' }}</span>
           </header>
           <ol class="copies">
-            <li v-for="c in shownCopies" :key="c.key" :class="{ empty: !draftOf(c.key) }">
-              <span class="date">{{ formatDay(c.date) }}</span>
-              <span class="what"><b>{{ c.star }}성</b><i>→</i>{{ c.to }}성</span>
-              <span class="meso-box">
-                <input :value="mesoToManText(draft[c.key] ?? null)" class="field-input" inputmode="numeric" autocomplete="off" placeholder="산 값" :aria-label="`${formatDay(c.date)} ${c.star}성 파괴 노작 값`" @input="setCopy(c.key, ($event.target as HTMLInputElement).value)">
-                <small>만</small>
+            <li v-for="(c, i) in shownCopies" :key="c.key" :class="{ empty: !draftOf(c.key) }">
+              <span class="no">{{ i + 1 }}</span>
+              <span class="what">
+                <b>{{ c.star }}성 파괴</b>
+                <small>{{ dayText(c.date) }} · {{ c.to }}성으로 복구</small>
               </span>
+              <span class="read">{{ draftOf(c.key) ? formatKoreanNumber(draftOf(c.key)) : '' }}</span>
+              <label class="money" :class="{ filled: draftOf(c.key) }">
+                <input :value="mesoToManText(draft[c.key] ?? null)" inputmode="numeric" autocomplete="off" placeholder="0" :aria-label="`${formatDay(c.date)} ${c.star}성 파괴 노작 값`" @input="setCopy(c.key, ($event.target as HTMLInputElement).value)" @keydown.enter.prevent="saveCopiesIfDirty">
+                <span class="unit">만</span>
+              </label>
             </li>
           </ol>
-          <div class="foot">
-            <span class="muted small">{{ copiesDirty ? '저장하면 합계와 가계부에 반영돼요' : unpriced ? '경매장에서 산 값을 만 단위로 적어 주세요' : '노작 값을 모두 적었어요' }}</span>
-            <button type="button" class="btn compact" :disabled="!copiesDirty" @click="saveCopies">저장</button>
-          </div>
+          <button type="button" class="save" :class="{ saved: !copiesDirty }" :disabled="!copiesDirty" @click="saveCopies">{{ copiesDirty ? '노작 값 저장' : '✓ 저장됨' }}</button>
         </section>
 
         <section class="block">
           <header><b>날짜별</b><small class="muted">{{ recordNote }}</small></header>
           <ol v-if="timeline.length" class="timeline">
             <li v-for="t in timeline" :key="`${t.kind}-${t.date}`" :class="t.kind">
-              <span class="date">{{ formatDay(t.date) }}</span>
+              <span class="date" :class="{ today: t.date === today }">{{ dayText(t.date) }}</span>
               <span class="kind">{{ t.kind === 'kept' ? '예전' : '기록' }}</span>
               <span class="detail">
-                <template v-if="t.kind === 'record' && t.copy">{{ formatShortNumber(t.cost) }} <em>+ 노작 {{ formatShortNumber(t.copy) }}</em></template>
+                <template v-if="t.kind === 'record' && t.copy">강화 {{ formatShortNumber(t.cost) }} <em>+ 노작 {{ formatShortNumber(t.copy) }}</em></template>
               </span>
               <b class="num">{{ formatKoreanNumber(t.amount) }}</b>
               <NuxtLink v-if="reviewLink(t.date)" :to="reviewLink(t.date)!" class="go" :aria-label="`${formatDay(t.date)} 강화 결산`" @click="open = false">→</NuxtLink>
@@ -199,8 +207,8 @@ const reviewLink = (day: string) => (props.ocid ? { path: '/review', query: { oc
 
       <footer v-if="recordable" class="switch">
         <span class="muted small">{{ byRecord ? '쓴 금액을 직접 적고 싶다면' : '강화 기록으로 다시 채우고 싶다면' }}</span>
-        <button v-if="byRecord" type="button" class="btn ghost compact" @click="emit('setManual', true)">직접 입력하기</button>
-        <button v-else type="button" class="btn ghost compact" @click="useRecord">기록대로 돌아가기</button>
+        <button v-if="byRecord" type="button" class="switch-btn" @click="emit('setManual', true)"><span aria-hidden="true">✎</span>직접 입력하기</button>
+        <button v-else type="button" class="switch-btn back" @click="useRecord"><span aria-hidden="true">↺</span>기록대로 돌아가기</button>
       </footer>
     </AppModal>
   </div>
@@ -394,9 +402,69 @@ const reviewLink = (day: string) => (props.ocid ? { path: '/review', query: { oc
   list-style: none;
   scrollbar-width: thin;
 }
+.state {
+  padding: 1px 9px;
+  background: color-mix(in srgb, var(--gold) 14%, transparent);
+  border-radius: 999px;
+  color: var(--gold);
+  font-size: 12px;
+}
+.state.done {
+  background: color-mix(in srgb, var(--gain) 14%, transparent);
+  color: var(--gain);
+}
+.no {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  background: color-mix(in srgb, #b79cff 18%, transparent);
+  border-radius: 50%;
+  color: #b79cff;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.empty .no {
+  background: color-mix(in srgb, var(--gold) 16%, transparent);
+  color: var(--gold);
+}
+.read {
+  color: #b79cff;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.save {
+  justify-self: end;
+  min-width: 120px;
+  height: 34px;
+  padding: 0 16px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--gold) 92%, white), var(--gold));
+  border: 0;
+  border-radius: 8px;
+  color: var(--on-gold);
+  font: 14px var(--f-title);
+  cursor: pointer;
+  transition: filter var(--fast) ease, transform var(--fast) ease;
+}
+.save:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+.save:active:not(:disabled) {
+  transform: scale(0.98);
+}
+/* 저장된 뒤엔 버튼 대신 상태 표시처럼 보이게 한다 */
+.save.saved {
+  background: color-mix(in srgb, var(--gain) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--gain) 35%, transparent);
+  color: var(--gain);
+  cursor: default;
+}
 .copies li {
   display: grid;
-  grid-template-columns: 48px minmax(0, 1fr) 128px;
+  grid-template-columns: 22px minmax(0, 1fr) 96px 120px;
+  min-height: 48px;
   align-items: center;
   gap: 10px;
   padding: 3px 3px 3px 10px;
@@ -412,42 +480,107 @@ const reviewLink = (day: string) => (props.ocid ? { path: '/review', query: { oc
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
+.date.today {
+  color: var(--gold);
+}
 .what {
+  display: grid;
+  min-width: 0;
   color: var(--sub);
   font-size: 13px;
+  line-height: 1.35;
   white-space: nowrap;
+}
+.what b {
+  color: var(--text);
+  font-weight: 400;
+}
+.what small {
+  overflow: hidden;
+  color: var(--sub);
+  font-size: 11.5px;
+  text-overflow: ellipsis;
 }
 .what b {
   color: var(--loss);
   font-weight: 400;
 }
-.what i {
-  margin: 0 6px;
-  font-style: normal;
+.money {
+  display: flex;
+  align-items: stretch;
+  height: 38px;
+  overflow: hidden;
+  background: var(--field);
+  border: 1px dashed color-mix(in srgb, var(--gold) 55%, var(--panel-line));
+  border-radius: 9px;
+  cursor: text;
+  transition: border-color var(--fast) ease, box-shadow var(--fast) ease;
 }
-.meso-box {
-  position: relative;
-  display: block;
+.money.filled {
+  border-style: solid;
+  border-color: color-mix(in srgb, #b79cff 55%, var(--panel-line));
 }
-.meso-box input {
-  min-height: 32px;
-  padding-right: 26px;
+.money:focus-within {
+  border-style: solid;
+  border-color: #b79cff;
+  box-shadow: 0 0 0 3px color-mix(in srgb, #b79cff 22%, transparent);
+}
+.money input {
+  flex: 1;
+  min-width: 0;
+  padding: 0 8px;
+  background: none;
+  border: 0;
+  outline: none;
+  color: var(--text);
+  font-family: var(--f-title);
+  font-size: 16px;
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
-.meso-box small {
-  position: absolute;
-  top: 50%;
-  right: 9px;
+.money input::placeholder {
+  color: var(--faint);
+}
+.unit {
+  display: grid;
+  place-items: center;
+  padding: 0 10px;
+  background: color-mix(in srgb, var(--tint) 4%, transparent);
+  border-left: 1px solid var(--panel-line);
   color: var(--sub);
   font-size: 12px;
-  transform: translateY(-50%);
 }
-.foot {
-  display: flex;
+.switch-btn {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  background: color-mix(in srgb, var(--calc) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--calc) 40%, var(--panel-line));
+  border-radius: 999px;
+  color: var(--text);
+  font: 13px var(--f-title);
+  cursor: pointer;
+  transition: border-color var(--fast) ease, background var(--fast) ease;
+}
+.switch-btn span {
+  color: var(--calc);
+}
+.switch-btn:hover {
+  background: color-mix(in srgb, var(--calc) 16%, transparent);
+  border-color: var(--calc);
+}
+.switch-btn.back {
+  background: color-mix(in srgb, var(--api) 8%, transparent);
+  border-color: color-mix(in srgb, var(--api) 40%, var(--panel-line));
+}
+.switch-btn.back span {
+  color: var(--api);
+}
+.switch-btn.back:hover {
+  background: color-mix(in srgb, var(--api) 16%, transparent);
+  border-color: var(--api);
 }
 .timeline li {
   --c: var(--api);
