@@ -16,13 +16,17 @@ export default defineEventHandler(async (event) => {
   if (body?.name !== undefined) update.name = parseText(body.name, '장비 이름')
   if (body?.memo !== undefined) update.memo = parseText(body.memo, '메모', false) || null
   if (body?.buy !== undefined) update.buy = parseMeso(body.buy, '구매가')
+  if (body?.scroll !== undefined) update.scroll = parseMeso(body.scroll, '작·추옵 비용')
+  if (body?.copyPrices !== undefined) update.copyPrices = parseCopyPrices(body.copyPrices)
   if (body?.starforce !== undefined) update.starforce = parseMeso(body.starforce, '스타포스 비용')
   if (body?.potential !== undefined) update.potential = parseMeso(body.potential, '잠재 비용')
   if (body?.sell !== undefined) update.sell = parseMeso(body.sell, '판매가')
-  for (const key of ['buyDate', 'starforceDate', 'potentialDate', 'sellDate'] as const) {
+  for (const key of ['buyDate', 'scrollDate', 'starforceDate', 'potentialDate', 'sellDate'] as const) {
     if (body?.[key] !== undefined) update[key] = body[key] ? parseDate(body[key]) : null
   }
   if (typeof body?.excluded === 'boolean') update.excluded = body.excluded
+  if (typeof body?.starforceManual === 'boolean') update.starforceManual = body.starforceManual
+  if (typeof body?.potentialManual === 'boolean') update.potentialManual = body.potentialManual
   // 여러 번 나눠 산 줄은 내역이 기준이고, 구매가·구매일은 그 합계·가장 이른 날로 맞춘다
   if (body?.purchases !== undefined) {
     update.purchases = parsePurchases(body.purchases)
@@ -44,6 +48,7 @@ export default defineEventHandler(async (event) => {
   if (update.sell && !row.sell && update.sellFee === undefined) update.sellFee = effectiveFee(row.sellFee, user.mvpDiscount)
   // 날짜를 안 고르고 금액만 적으면 오늘 날짜로 가계부에 넣는다
   if (update.buy && !(update.buyDate ?? row.buyDate)) update.buyDate = today
+  if (update.scroll && !(update.scrollDate ?? row.scrollDate)) update.scrollDate = today
   if (update.starforce && !(update.starforceDate ?? row.starforceDate)) update.starforceDate = today
   if (update.potential && !(update.potentialDate ?? row.potentialDate)) update.potentialDate = today
   if (update.sell && !(update.sellDate ?? row.sellDate)) update.sellDate = today

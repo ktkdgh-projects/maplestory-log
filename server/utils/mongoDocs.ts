@@ -107,6 +107,13 @@ export interface ItemRowDoc {
   memo: string | null
   buyDate?: string | null
   purchases?: ItemPurchase[]
+  scroll?: number
+  scrollDate?: string | null
+  // 스타포스를 직접 적는지. 없으면 내역이 있는 줄(예전에 적은 줄)은 직접, 없는 줄은 기록대로
+  starforceManual?: boolean
+  potentialManual?: boolean
+  // 노작 값. key는 ItemCopy.key
+  copyPrices?: { key: string, amount: number }[]
   sellDate?: string | null
   level?: number | null
   excluded?: boolean

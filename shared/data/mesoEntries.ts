@@ -14,7 +14,7 @@ export const FRAGMENT_ITEM = { name: '솔 에르다 조각', icon: '/icons/sol-e
 // 안 판 조각은 이날부터 센다. 그 전에 먹은 조각은 모두 팔았거나 쓴 것으로 본다
 export const FRAGMENT_STOCK_FROM = '2026-11-27'
 
-export const ITEM_FLOW_LABELS = { buy: '구매', starforce: '스타포스', potential: '잠재', sell: '판매' } as const
+export const ITEM_FLOW_LABELS = { buy: '구매', scroll: '작·추옵', starforce: '스타포스', potential: '잠재', sell: '판매' } as const
 
 export type MesoEntryType = typeof MESO_ENTRY_TYPES[number]['key']
 export type MesoEntryInfo = typeof MESO_ENTRY_TYPES[number]

@@ -90,13 +90,13 @@ async function saveInBackground(save: () => Promise<unknown>, undo: () => void) 
 const PENDING_PREFIX = 'pending-'
 const isPending = (row: ItemRow) => row.id.startsWith(PENDING_PREFIX)
 
-function patchRow(row: ItemRow, changes: Partial<ItemRow>) {
+function patchRow(row: ItemRow, changes: Partial<ItemRow>, body: object = changes) {
   const index = rows.value.findIndex(r => r.id === row.id)
   if (index < 0 || isPending(row)) return
   const before = rows.value[index]!
   rows.value[index] = { ...before, ...changes }
   return saveInBackground(
-    () => $fetch(`/api/items/rows/${row.id}`, { method: 'PATCH', body: changes }),
+    () => $fetch(`/api/items/rows/${row.id}`, { method: 'PATCH', body }),
     () => {
       const now = rows.value.findIndex(r => r.id === row.id)
       if (now >= 0) rows.value[now] = before
@@ -104,7 +104,7 @@ function patchRow(row: ItemRow, changes: Partial<ItemRow>) {
   )
 }
 
-type MoneyField = 'buy' | 'sell'
+type MoneyField = 'buy' | 'scroll' | 'sell'
 const today = kstToday()
 // 서버와 같이, 날짜 없이 금액만 적으면 오늘 날짜로 잡는다
 const saveField = (row: ItemRow, field: MoneyField, meso: number) => patchRow(row, {
@@ -146,9 +146,9 @@ function addRow() {
   const pendingId = `${PENDING_PREFIX}${Date.now()}`
   rows.value.push({
     id: pendingId, part: known?.part ?? '', name, icon: known?.icon ?? null, memo: null, level: null, excluded: false,
-    buy: 0, buyDate: null, purchases: [], starforce: 0, starforceDate: null, potential: 0, potentialDate: null,
-    sell: 0, sellDate: null, sellFee: DEFAULT_AUCTION_FEE, starforceEntries: [], potentialEntries: [],
-    reference: { starforce: 0, potential: 0, shared: false, starforceDays: [], potentialDays: [] },
+    buy: 0, buyDate: null, purchases: [], scroll: 0, scrollDate: null, starforce: 0, starforceDate: null, potential: 0, potentialDate: null,
+    sell: 0, sellDate: null, sellFee: DEFAULT_AUCTION_FEE, starforceEntries: [], potentialEntries: [], starforceManual: !props.sheet.ocid, potentialManual: !props.sheet.ocid,
+    reference: { shared: false, starforceDays: [], potentialDays: [], copies: [] },
   })
   newName.value = ''
   picked.value = null
@@ -210,6 +210,7 @@ async function removeSheet() {
           <col class="c-num">
           <col class="c-num">
           <col class="c-num">
+          <col class="c-num">
           <col v-if="feeColumn" class="c-fee">
           <col class="c-num">
           <col class="c-num">
@@ -224,6 +225,7 @@ async function removeSheet() {
             <th>부위</th>
             <th>장비</th>
             <th class="num">구매</th>
+            <th class="num">작·추옵</th>
             <th class="num">스타포스</th>
             <th class="num">잠재</th>
             <th class="num">판매</th>
@@ -255,18 +257,21 @@ async function removeSheet() {
             @save-field="(field, meso) => saveField(row, field, meso)"
             @save-date="(field, date) => saveDate(row, field, date)"
             @save-entries="(kind, entries) => saveEntries(row, kind, entries)"
+            @set-manual="(kind, manual) => patchRow(row, { [`${kind}Manual`]: manual })"
+            @save-copies="patchRow(row, { reference: { ...row.reference, copies: $event } }, { copyPrices: $event.flatMap(c => (c.price ? [{ key: c.key, amount: c.price }] : [])) })"
             @toggle-fee="toggleFee(row)"
             @toggle-excluded="patchRow(row, { excluded: !row.excluded })"
             @remove="removeRow(row)"
           />
           <tr v-if="!rows.length">
-            <td :colspan="feeColumn ? 14 : 13" class="muted empty-row">{{ sheet.ocid ? '"현재 장비 불러오기"로 장비를 채우거나 아래에서 직접 추가해 주세요.' : '아래에서 장비를 추가해 주세요.' }}</td>
+            <td :colspan="feeColumn ? 15 : 14" class="muted empty-row">{{ sheet.ocid ? '"현재 장비 불러오기"로 장비를 채우거나 아래에서 직접 추가해 주세요.' : '아래에서 장비를 추가해 주세요.' }}</td>
           </tr>
         </tbody>
         <tfoot>
           <tr>
             <td colspan="4" class="sum-label">합계</td>
             <td class="num">{{ formatEok(totals.buy) }}</td>
+            <td class="num">{{ formatEok(totals.scroll) }}</td>
             <td class="num">{{ formatEok(totals.starforce) }}</td>
             <td class="num">{{ formatEok(totals.potential) }}</td>
             <td class="num">{{ formatEok(totals.sellGross) }}</td>
@@ -309,7 +314,7 @@ async function removeSheet() {
 /* 칸 너비를 고정해야 머리글·값·합계가 같은 세로줄에 선다 */
 table {
   width: 100%;
-  min-width: 1080px;
+  min-width: 1172px;
   table-layout: fixed;
   border-collapse: collapse;
   font-size: 14px;
@@ -320,7 +325,7 @@ table {
 .c-num { width: 92px; }
 .c-fee { width: 72px; }
 /* 수수료 칸이 없으면 그만큼 줄여 이름 칸 너비를 같게 둔다 */
-table.mvp { min-width: 1008px; }
+table.mvp { min-width: 1100px; }
 .c-include { width: 64px; }
 .c-remove { width: 40px; }
 th,
@@ -413,11 +418,11 @@ tfoot td {
 /* 표는 옆으로 밀어 보고 장비 이름 칸은 왼쪽에 붙어 따라온다 */
 @media (max-width: 640px) {
   table {
-    min-width: 1030px;
+    min-width: 1122px;
   }
   /* 수수료 칸이 없으면 그만큼 줄여 이름 칸 너비를 같게 둔다 */
   table.mvp {
-    min-width: 958px;
+    min-width: 1050px;
   }
   /* 끌어 옮기기(손가락으론 안 됨)와 부위 칸은 접어서 장비 이름과 구매 칸이 첫 화면에 보이게 한다 */
   .c-handle,

@@ -135,7 +135,7 @@ export function eventMeso(doc: Pick<EnhanceEventDoc, 'kind' | 'beforeStar' | 'be
 // 썬데이 기간 안의 시각인지. 넥슨은 끝을 23:59로 적어 그 1분까지 넣는다
 export const inSunday = (at: Date, s: { start: Date, end: Date }) => at >= s.start && at.getTime() < sundayEndsAt(s.end.toISOString())
 
-interface RestoreRecord { eventId: string, character: string, item: string, at: Date, restore: StarforceRestore }
+interface RestoreRecord { eventId: string, character: string, item: string, at: Date, star: number, restore: StarforceRestore }
 
 // 다음 시도가 흔적 ★에서 시작하면 흔적 복구, 12성이면 12성 복구로 보고 그 외엔 알 수 없어 뺀다. 기간 끝에 터진 것도 알도록 다음 시도는 기간 뒤까지 본다
 export async function restoresOf(userId: ObjectId, match: Filter<EnhanceEventDoc>, levelOf: (item: string) => number | null, since: Date | null = null, until: Date | null = null): Promise<RestoreRecord[]> {
@@ -157,9 +157,9 @@ export async function restoresOf(userId: ObjectId, match: Filter<EnhanceEventDoc
     const level = levelOf(d.item)
     if (d.next === trace && trace > BASE_RESTORE_STAR && level) {
       const discount = sales.some(s => inSunday(d.at, s))
-      result.push({ eventId: d.eventId, character: d.character, item: d.item, at: d.at, restore: { to: trace, fee: Math.round(traceRestoreFee(level, trace, discount)), copies: restoreCopies(trace) } })
+      result.push({ eventId: d.eventId, character: d.character, item: d.item, at: d.at, star: d.beforeStar, restore: { to: trace, fee: Math.round(traceRestoreFee(level, trace, discount)), copies: restoreCopies(trace) } })
     }
-    else if (d.next === BASE_RESTORE_STAR) result.push({ eventId: d.eventId, character: d.character, item: d.item, at: d.at, restore: { to: BASE_RESTORE_STAR, fee: 0, copies: 1 } })
+    else if (d.next === BASE_RESTORE_STAR) result.push({ eventId: d.eventId, character: d.character, item: d.item, at: d.at, star: d.beforeStar, restore: { to: BASE_RESTORE_STAR, fee: 0, copies: 1 } })
   }
   return result
 }

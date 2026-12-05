@@ -70,7 +70,7 @@ export interface ItemFlow {
 // 장비 결산에 적은 금액 한 건. 들어온 메소는 양수, 나간 메소는 음수
 export interface ItemFlowLine {
   date: string
-  kind: 'buy' | 'starforce' | 'potential' | 'sell'
+  kind: 'buy' | 'scroll' | 'starforce' | 'potential' | 'sell'
   name: string
   icon: string | null
   amount: number

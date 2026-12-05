@@ -1,11 +1,11 @@
 import type { ObjectId } from 'mongodb'
-import type { ItemFlow, ItemFlowLine, ItemPurchase } from '#shared/types'
+import type { ItemCopy, ItemFlow, ItemFlowLine, ItemPurchase } from '#shared/types'
 import { afterFee } from '#shared/calc/meso'
 import { DEFAULT_AUCTION_FEE } from '#shared/data/auction'
 import type { ItemRowDoc, ItemSheetDoc } from './mongo'
 
 // shared: 같은 캐릭터에 같은 이름 장비가 여러 줄이라 기록을 어느 줄에 붙일지 몰라 비운 것. *Days: 날짜별 내역
-export interface RowReference { starforce: number, potential: number, shared: boolean, starforceDays: ItemPurchase[], potentialDays: ItemPurchase[] }
+export interface RowReference { shared: boolean, starforceDays: ItemPurchase[], potentialDays: ItemPurchase[], copies: ItemCopy[] }
 
 // 강화 기록이 수백 건이라 비용 계산(eventMeso)에 쓰는 필드만 받는다
 const REFERENCE_FIELDS = { _id: 0, kind: 1, character: 1, item: 1, at: 1, beforeStar: 1, beforeGrade: 1, itemLevel: 1, tool: 1, scroll: 1, superior: 1, protect: 1, eventDiscount: 1 }
@@ -40,7 +40,7 @@ export async function rowReferences(userId: ObjectId, sheets: ItemSheetDoc[], ro
 
   for (const row of linked) {
     if (rowsByKey.get(rowKey(row))!.length > 1) {
-      result.set(row._id.toHexString(), { starforce: 0, potential: 0, shared: true, starforceDays: [], potentialDays: [] })
+      result.set(row._id.toHexString(), { shared: true, starforceDays: [], potentialDays: [], copies: [] })
       continue
     }
     const since = row.buyDate ? kstDayStart(row.buyDate) : null
@@ -53,12 +53,21 @@ export async function rowReferences(userId: ObjectId, sheets: ItemSheetDoc[], ro
       if (since && doc.at < since) continue
       add(doc.kind === 'starforce' ? starforceDays : potentialDays, doc.at, eventMeso(doc, row.level ?? null, mvp.at(doc.at)) ?? 0)
     }
+    const prices = new Map((row.copyPrices ?? []).map(p => [p.key, p.amount]))
+    const copies: ItemCopy[] = []
     for (const r of restoresByItem.get(rowKey(row)) ?? []) {
-      if (!since || r.at >= since) add(starforceDays, r.at, r.restore.fee)
+      if (since && r.at < since) continue
+      add(starforceDays, r.at, r.restore.fee)
+      // 복구에 쓴 노작마다 한 칸. 노작은 살 때마다 값이 달라 하나씩 적는다
+      for (let i = 0; i < r.restore.copies; i++) {
+        const key = `${r.eventId}:${i}`
+        const price = prices.get(key) ?? null
+        copies.push({ key, date: kstDateOf(r.at), star: r.star, to: r.restore.to, price })
+        if (price) add(starforceDays, r.at, price)
+      }
     }
     const list = (days: Map<string, number>) => [...days].map(([date, amount]) => ({ date, amount })).sort((a, b) => a.date.localeCompare(b.date))
-    const sum = (days: Map<string, number>) => [...days.values()].reduce((n, v) => n + v, 0)
-    result.set(row._id.toHexString(), { starforce: sum(starforceDays), potential: sum(potentialDays), shared: false, starforceDays: list(starforceDays), potentialDays: list(potentialDays) })
+    result.set(row._id.toHexString(), { shared: false, starforceDays: list(starforceDays), potentialDays: list(potentialDays), copies: copies.sort((a, b) => a.date.localeCompare(b.date)) })
   }
   return result
 }
@@ -89,6 +98,7 @@ export async function itemFlowEvents(userId: ObjectId, range: { from?: string, t
       for (const p of row.purchases) if (inRange(p.date)) push(p.date, 'buy', row, -p.amount)
     }
     else if (row.buy && inRange(row.buyDate)) push(row.buyDate, 'buy', row, -row.buy)
+    if (row.scroll && inRange(row.scrollDate)) push(row.scrollDate, 'scroll', row, -row.scroll)
     for (const [kind, entries, total, date] of [['starforce', row.starforceEntries, row.starforce, row.starforceDate], ['potential', row.potentialEntries, row.potential, row.potentialDate]] as const) {
       if (entries?.length) {
         for (const e of entries) if (inRange(e.date)) push(e.date, kind, row, -e.amount)

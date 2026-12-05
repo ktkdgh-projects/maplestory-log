@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ItemPurchase, ItemRow } from '#shared/types'
+import type { ItemCopy, ItemPurchase, ItemRow } from '#shared/types'
 import { itemProfit, itemSellNet, rowInvest } from '#shared/calc/items'
 import { DEFAULT_AUCTION_FEE } from '#shared/data/auction'
 
@@ -10,9 +10,11 @@ const emit = defineEmits<{
   dragstart: [event: DragEvent]
   dragend: []
   savePurchases: [purchases: ItemPurchase[]]
-  saveField: [field: 'buy' | 'sell', meso: number]
-  saveDate: [field: 'buy' | 'sell', date: string | null]
+  saveField: [field: 'buy' | 'scroll' | 'sell', meso: number]
+  saveDate: [field: 'buy' | 'scroll' | 'sell', date: string | null]
   saveEntries: [kind: 'starforce' | 'potential', entries: ItemPurchase[]]
+  saveCopies: [copies: ItemCopy[]]
+  setManual: [kind: 'starforce' | 'potential', manual: boolean]
   toggleFee: []
   toggleExcluded: []
   remove: []
@@ -35,11 +37,12 @@ const emit = defineEmits<{
       </div>
     </td>
     <td class="num cell">
-      <ItemsEntriesCell v-if="isMultiPurchase(row)" label="구매" :name="row.name" :entries="row.purchases" intro="살 때마다 한 건씩 적어요. 가계부에는 건마다 그 날짜로 들어가요." @save="emit('savePurchases', $event)" />
+      <ItemsPurchasesCell v-if="isMultiPurchase(row)" :name="row.name" :entries="row.purchases" @save="emit('savePurchases', $event)" />
       <ItemsMoneyCell v-else :value="row.buy" :date="row.buyDate" label="구매" @save="emit('saveField', 'buy', $event)" @date="emit('saveDate', 'buy', $event)" />
     </td>
-    <td class="num cell"><ItemsEntriesCell label="스타포스" intro="강화한 날마다 한 건씩 적어요. 가계부에는 건마다 그 날짜로 들어가요." :name="row.name" :entries="row.starforceEntries" :reference="row.reference.starforce" :reference-days="row.reference.starforceDays" :shared="row.reference.shared" :ocid="ocid" estimated @save="emit('saveEntries', 'starforce', $event)" /></td>
-    <td class="num cell"><ItemsEntriesCell label="잠재" intro="강화한 날마다 한 건씩 적어요. 가계부에는 건마다 그 날짜로 들어가요." :name="row.name" :entries="row.potentialEntries" :reference="row.reference.potential" :reference-days="row.reference.potentialDays" :shared="row.reference.shared" :ocid="ocid" @save="emit('saveEntries', 'potential', $event)" /></td>
+    <td class="num cell"><ItemsMoneyCell :value="row.scroll" :date="row.scrollDate" label="작·추옵" @save="emit('saveField', 'scroll', $event)" @date="emit('saveDate', 'scroll', $event)" /></td>
+    <td class="num cell"><ItemsEnhanceCell kind="starforce" :name="row.name" :icon="row.icon" :entries="row.starforceEntries" :manual="row.starforceManual" :recordable="!!ocid && !row.reference.shared" :reference-days="row.reference.starforceDays" :copies="row.reference.copies" :ocid="ocid" @save-entries="emit('saveEntries', 'starforce', $event)" @save-copies="emit('saveCopies', $event)" @set-manual="emit('setManual', 'starforce', $event)" /></td>
+    <td class="num cell"><ItemsEnhanceCell kind="potential" :name="row.name" :icon="row.icon" :entries="row.potentialEntries" :manual="row.potentialManual" :recordable="!!ocid && !row.reference.shared" :reference-days="row.reference.potentialDays" :copies="[]" :ocid="ocid" @save-entries="emit('saveEntries', 'potential', $event)" @set-manual="emit('setManual', 'potential', $event)" /></td>
     <td class="num cell"><ItemsMoneyCell :value="row.sell" :date="row.sellDate" label="판매" @save="emit('saveField', 'sell', $event)" @date="emit('saveDate', 'sell', $event)" /></td>
     <td v-if="feeColumn" class="center">
       <button type="button" class="fee" :class="{ mvp: row.sellFee < DEFAULT_AUCTION_FEE, idle: !row.sell }" :disabled="busy || (mvpFee && !row.sell)" :title="row.sellFee < DEFAULT_AUCTION_FEE ? 'PC방 3% → 누르면 5%' : '5% → PC방이면 눌러서 3%'" @click="emit('toggleFee')">
