@@ -203,6 +203,15 @@ export interface HuntDoc extends HuntInput {
   createdAt: Date
 }
 
+export interface FragmentUseDoc {
+  _id: ObjectId
+  userId: ObjectId
+  date: string
+  count: number
+  memo: string | null
+  createdAt: Date
+}
+
 export interface DropSaleDoc extends DropSaleInput {
   _id: ObjectId
   userId: ObjectId

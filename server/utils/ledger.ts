@@ -58,6 +58,18 @@ export function toHuntEntry(doc: HuntDoc): HuntEntry {
   return { id: _id.toHexString(), ...input }
 }
 
+const FRAGMENT_USE_MAX = 100_000
+
+export function parseFragmentUse(body: Record<string, unknown> | null | undefined): { date: string, count: number, memo: string | null } {
+  const used = count(body?.count, '쓴 조각', FRAGMENT_USE_MAX)
+  if (!used) throw fail('쓴 개수를 적어 주세요.')
+  return {
+    date: parseDate(body?.date),
+    count: used,
+    memo: typeof body?.memo === 'string' && body.memo.trim() ? body.memo.trim().slice(0, MEMO_MAX) : null,
+  }
+}
+
 // 주문의 흔적은 거래가 안 돼서 조각만 팔 수 있다
 const SELLABLE_DROPS = ['fragments'] as const
 

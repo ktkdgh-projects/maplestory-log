@@ -1,6 +1,6 @@
 import { MongoClient, type Db } from 'mongodb'
 import { ENHANCE_HISTORY_DAYS } from '#shared/data/enhance'
-import type { UserDoc, SessionDoc, CharacterDoc, UserCharacterDoc, SnapshotDoc, MemoDoc, ItemSheetDoc, ItemRowDoc, LegacyItemLogDoc, EnhanceEventDoc, HistorySyncDoc, AppSettingsDoc, GuideSettingsDoc, LedgerSettingsDoc, HuntDoc, DropSaleDoc, MesoEntryDoc, BossRosterDoc, BossRosterWeekDoc, BossClearDoc, JobDoc, JobLogDoc, ItemIconDoc, CacheDoc, RateLimitDoc, SundayDoc } from './mongoDocs'
+import type { UserDoc, SessionDoc, CharacterDoc, UserCharacterDoc, SnapshotDoc, MemoDoc, ItemSheetDoc, ItemRowDoc, LegacyItemLogDoc, EnhanceEventDoc, HistorySyncDoc, AppSettingsDoc, GuideSettingsDoc, LedgerSettingsDoc, HuntDoc, DropSaleDoc, MesoEntryDoc, BossRosterDoc, BossRosterWeekDoc, BossClearDoc, JobDoc, JobLogDoc, ItemIconDoc, CacheDoc, RateLimitDoc, SundayDoc, FragmentUseDoc } from './mongoDocs'
 
 export type * from './mongoDocs'
 
@@ -82,6 +82,9 @@ async function ensureIndexes(db: Db) {
       { key: { userId: 1, date: -1 } },
       { key: { userId: 1, date: 1, createdAt: 1 } },
     ]),
+    db.collection('fragmentUses').createIndexes([
+      { key: { userId: 1, date: 1 } },
+    ]),
     db.collection('dropSales').createIndexes([
       { key: { userId: 1, date: 1 } },
       { key: { userId: 1, date: 1, createdAt: 1 } },
@@ -144,6 +147,7 @@ export async function useCollections() {
     appSettings: db.collection<AppSettingsDoc>('appSettings'),
     hunts: db.collection<HuntDoc>('hunts'),
     dropSales: db.collection<DropSaleDoc>('dropSales'),
+    fragmentUses: db.collection<FragmentUseDoc>('fragmentUses'),
     mesoEntries: db.collection<MesoEntryDoc>('mesoEntries'),
     bossRosters: db.collection<BossRosterDoc>('bossRosters'),
     bossRosterWeeks: db.collection<BossRosterWeekDoc>('bossRosterWeeks'),

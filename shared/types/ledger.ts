@@ -166,10 +166,18 @@ export interface MesoHistoryResponse {
   series: { date: string, balance: number }[]
 }
 
+// 조각을 쓴 기록(헥사 강화 등). 메소는 움직이지 않는다
+export interface FragmentUse {
+  id: string
+  date: string
+  count: number
+  memo: string | null
+}
+
 // 조각 시세와 재고. price는 가장 최근에 판 값에서 수수료를 뗀 개당 받는 메소
 export interface FragmentInfo {
   price: number | null
-  // 지금까지 사냥에서 먹은 조각에서 판 조각을 뺀 수
+  // 기준일부터 사냥에서 먹은 조각에서 판 조각과 쓴 조각을 뺀 수
   left: number
 }
 
@@ -183,6 +191,7 @@ export interface LedgerResponse {
   itemLines: ItemFlowLine[]
   sales: DropSale[]
   entries: MesoEntry[]
+  fragmentUses: FragmentUse[]
 }
 
 export interface BossBoardResponse {

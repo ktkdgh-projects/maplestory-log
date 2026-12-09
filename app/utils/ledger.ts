@@ -82,7 +82,7 @@ export function formatMonth(month: string): string {
 // 받은 가계부 목록은 달 앞뒤로 걸친 주까지 들어 있어서, 달·주·날 범위로 잘라 쓴다
 export function ledgerBetween(data: LedgerResponse | null | undefined, from: string, to: string) {
   const cut = <T extends { date: string }>(list: T[] | undefined) => (list ?? []).filter(x => x.date >= from && x.date <= to)
-  return { hunts: cut(data?.hunts), clears: cut(data?.clears), items: cut(data?.items), itemLines: cut(data?.itemLines), sales: cut(data?.sales), entries: cut(data?.entries) }
+  return { hunts: cut(data?.hunts), clears: cut(data?.clears), items: cut(data?.items), itemLines: cut(data?.itemLines), sales: cut(data?.sales), entries: cut(data?.entries), fragmentUses: cut(data?.fragmentUses) }
 }
 // 그달 1일~말일과, 목요일에 시작하는 그 주
 export function ledgerRanges(month: string, weekStart: string): Record<'month' | 'week', [string, string]> {
