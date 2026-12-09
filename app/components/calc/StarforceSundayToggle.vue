@@ -35,10 +35,11 @@ const sundayDay = computed(() => formatDay(kstDateOf(props.sunday.start)))
   padding: 0 10px;
   background: none;
   border: 1px solid var(--panel-line);
-  border-radius: 999px;
+  border-radius: 8px;
   color: var(--sub);
   font-family: var(--f-body);
   font-size: 12px;
+  font-weight: 600;
   cursor: pointer;
   transition: border-color var(--fast) ease, color var(--fast) ease, background var(--fast) ease;
 }
@@ -47,9 +48,8 @@ const sundayDay = computed(() => formatDay(kstDateOf(props.sunday.start)))
   color: var(--text);
 }
 .sunday-toggle.on {
-  background: color-mix(in srgb, var(--gain) 10%, transparent);
-  border-color: color-mix(in srgb, var(--gain) 50%, transparent);
-  color: var(--gain);
+  border-color: var(--tip-line);
+  color: var(--text);
 }
 .sunday-toggle .lamp {
   width: 7px;
@@ -59,8 +59,7 @@ const sundayDay = computed(() => formatDay(kstDateOf(props.sunday.start)))
   transition: background var(--fast) ease, box-shadow var(--fast) ease;
 }
 .sunday-toggle.on .lamp {
-  background: var(--gain);
-  box-shadow: 0 0 6px var(--gain);
+  background: var(--gold);
 }
 .sunday-effects {
   margin: 2px 0 0;

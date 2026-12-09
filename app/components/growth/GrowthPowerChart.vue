@@ -4,7 +4,7 @@ import type { GrowthDay } from '#shared/calc/growth'
 const props = defineProps<{ days: GrowthDay[] }>()
 const selected = defineModel<number>({ required: true })
 
-const HEIGHT = 96
+const HEIGHT = 132
 const PAD_X = 16
 const PAD_TOP = 14
 const PAD_BOTTOM = 18
@@ -62,7 +62,7 @@ const ticks = computed(() => {
 <template>
   <div class="chart">
     <div class="head">
-      <span class="label">전투력 추이</span>
+      <span class="label">전투력</span>
       <span v-if="known.length" class="range">
         <i class="dot low" /> 최저 {{ formatKoreanNumber(scale.min) }}
         <i class="dot high" /> 최고 {{ formatKoreanNumber(scale.max) }}
@@ -72,21 +72,17 @@ const ticks = computed(() => {
       <svg v-if="points.length && width" :width="width" :height="HEIGHT" role="group" aria-label="날짜별 전투력 그래프">
         <defs>
           <linearGradient id="power-area" x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0" style="stop-color: var(--gold)" stop-opacity="0.38" />
+            <stop offset="0" style="stop-color: var(--gold)" stop-opacity="0.22" />
             <stop offset="1" style="stop-color: var(--gold)" stop-opacity="0" />
           </linearGradient>
           <linearGradient id="power-line" x1="0" x2="1" y1="0" y2="0">
-            <stop offset="0" style="stop-color: var(--gold-warm)" />
-            <stop offset="1" style="stop-color: var(--gold-light)" />
+            <stop offset="0" style="stop-color: var(--gold)" />
+            <stop offset="1" style="stop-color: var(--gold)" />
           </linearGradient>
-          <filter id="power-glow" x="-20%" y="-50%" width="140%" height="200%">
-            <feGaussianBlur stdDeviation="3" />
-          </filter>
         </defs>
 
         <line v-for="y in GRID_YS" :key="y" class="grid" :x1="PAD_X" :x2="width - PAD_X" :y1="y" :y2="y" />
         <path :d="area" fill="url(#power-area)" class="area" />
-        <path :d="curve" fill="none" stroke="url(#power-line)" stroke-width="6" opacity="0.35" filter="url(#power-glow)" />
         <path :d="curve" fill="none" stroke="url(#power-line)" stroke-width="2.5" stroke-linecap="round" class="line" pathLength="1" />
 
         <line v-if="active" class="guide" :x1="active.x" :x2="active.x" :y1="PAD_TOP - 6" :y2="HEIGHT - PAD_BOTTOM" />
@@ -130,9 +126,9 @@ const ticks = computed(() => {
   font-size: 12px;
 }
 .label {
-  color: var(--sub);
-  font-family: var(--f-pixel);
-  font-size: 11px;
+  color: var(--text);
+  font-family: var(--f-title);
+  font-size: 15px;
 }
 .range {
   display: inline-flex;
@@ -151,17 +147,12 @@ const ticks = computed(() => {
 }
 .dot.high {
   background: var(--gold);
-  box-shadow: 0 0 6px var(--gold);
 }
 .plot {
   position: relative;
   min-height: 98px;
   overflow: hidden;
-  background:
-    radial-gradient(400px 80px at 80% 0, color-mix(in srgb, var(--gold) 8%, transparent), transparent 70%),
-    var(--bar);
-  border: 1px solid var(--panel-line);
-  border-radius: 8px;
+  background: none;
 }
 svg {
   display: block;
@@ -207,13 +198,12 @@ svg {
 }
 .point.on circle {
   fill: var(--gold);
-  stroke: #fff;
-  filter: drop-shadow(0 0 6px var(--gold));
+  stroke: var(--page);
 }
 .up {
-  fill: var(--gain);
-  font-family: var(--f-pixel);
-  font-size: 8px;
+  fill: var(--gold);
+  font-size: 9px;
+  font-weight: 800;
   text-anchor: middle;
   pointer-events: none;
 }
@@ -231,8 +221,8 @@ svg {
   justify-items: center;
   padding: 3px 8px;
   translate: -50% calc(-100% - 10px);
-  background: color-mix(in srgb, var(--sunk) 92%, transparent);
-  border: 1px solid var(--gold);
+  background: var(--win);
+  border: 1px solid var(--panel-line);
   border-radius: 6px;
   font-size: 11px;
   line-height: 1.3;
@@ -244,10 +234,9 @@ svg {
   translate: -50% 12px;
 }
 .bubble b {
-  color: var(--gold);
+  color: var(--text);
   font-family: var(--f-title);
   font-size: 13px;
-  font-weight: 400;
 }
 .bubble span {
   color: var(--sub);

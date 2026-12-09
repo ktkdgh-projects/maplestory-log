@@ -126,6 +126,7 @@ async function remove(index: number) {
   padding: 0;
   overflow-y: auto;
   list-style: none;
+  padding-right: max(10px, 0);
 }
 .list li {
   display: grid;

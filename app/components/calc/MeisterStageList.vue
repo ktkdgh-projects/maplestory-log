@@ -52,11 +52,8 @@ img {
 }
 .until {
   flex: none;
-  padding: 0 7px;
-  background: color-mix(in srgb, var(--tone) 16%, transparent);
-  border: 1px solid color-mix(in srgb, var(--tone) 45%, transparent);
-  border-radius: 999px;
-  color: var(--tone);
+  padding: 0;
+  color: var(--sub);
   font-size: 11px;
   font-weight: 700;
   line-height: 17px;
@@ -73,20 +70,23 @@ img {
   margin: 0;
   padding: 0;
   list-style: none;
+  padding-right: max(10px, 0);
 }
 .stage {
   display: grid;
   flex: 1 0 auto;
   grid-template-rows: auto minmax(0, 1fr) auto;
   gap: 6px;
-  padding: 10px 14px;
-  background: linear-gradient(110deg, color-mix(in srgb, var(--tone) 14%, var(--panel)), var(--panel) 55%);
-  border: 1px solid color-mix(in srgb, var(--tone) 45%, var(--panel-line));
+  padding: 12px 14px;
+  background: none;
+  border: 1px solid var(--panel-line);
   border-radius: 12px;
   transition: box-shadow var(--normal) ease, opacity var(--normal) ease;
 }
 .stage.now {
-  box-shadow: 0 0 0 2px var(--tone), 0 0 16px color-mix(in srgb, var(--tone) 30%, transparent);
+  background: var(--win);
+  border-color: var(--gold);
+  box-shadow: inset 0 0 0 1px var(--gold);
 }
 .stage.past {
   opacity: 0.6;
@@ -116,14 +116,14 @@ img {
   min-width: 0;
 }
 .lvl {
-  color: var(--tone);
+  color: var(--sub);
   font: 13px var(--f-title);
 }
 .s-title b {
   font: 18px/1.2 var(--f-title);
 }
 .cnt {
-  color: var(--tone);
+  color: var(--text);
   font: 30px/1 var(--f-title);
   font-variant-numeric: tabular-nums;
 }
@@ -132,7 +132,7 @@ img {
   font-size: 13px;
 }
 .cnt.done {
-  color: var(--gain);
+  color: var(--sub);
   font-size: 22px;
 }
 .crafts {
@@ -167,8 +167,8 @@ img {
   align-items: center;
   gap: 2px;
   padding: 0 6px 0 2px;
-  background: var(--bar);
-  border-radius: 999px;
+  background: var(--sunk);
+  border-radius: 6px;
   font-size: 11.5px;
 }
 .mat img {
@@ -178,7 +178,7 @@ img {
 .crafts b {
   flex: none;
   min-width: 34px;
-  color: var(--tone);
+  color: var(--text);
   font: 15px var(--f-title);
   text-align: right;
 }
@@ -189,13 +189,13 @@ img {
 .s-bar {
   height: 6px;
   overflow: hidden;
-  background: var(--bar);
+  background: var(--sunk);
   border-radius: 999px;
 }
 .s-bar i {
   display: block;
   height: 100%;
-  background: var(--tone);
+  background: var(--gold);
   transition: width var(--normal) var(--ease-out);
 }
 .meta {

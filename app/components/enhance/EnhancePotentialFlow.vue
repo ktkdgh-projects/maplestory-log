@@ -32,21 +32,23 @@ const gradeStyle = (g: string | null) => ({ '--grade': potentialGradeColor(g) ??
   flex: none;
   grid-template-columns: auto 1fr auto 1fr auto 1fr auto;
   align-items: center;
-  gap: 8px;
-  padding: 12px;
-  background: color-mix(in srgb, var(--tint) 2%, transparent);
-  border: 1px solid var(--panel-line);
-  border-radius: 10px;
+  gap: 10px;
 }
 .node {
-  padding: 4px 10px;
-  border: 1px solid color-mix(in srgb, var(--grade) 55%, transparent);
-  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   color: var(--grade);
   font-family: var(--f-title);
-  font-size: 16px;
-  text-align: center;
+  font-size: 14px;
   white-space: nowrap;
+}
+.node::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--grade);
 }
 .node.dim {
   opacity: 0.35;
@@ -61,8 +63,7 @@ const gradeStyle = (g: string | null) => ({ '--grade': potentialGradeColor(g) ??
 .edge b {
   color: var(--text);
   font-family: var(--f-title);
-  font-size: 15px;
-  font-weight: 400;
+  font-size: 14px;
 }
 .edge b.working {
   color: var(--gold);
@@ -74,10 +75,10 @@ const gradeStyle = (g: string | null) => ({ '--grade': potentialGradeColor(g) ??
 }
 .track {
   position: relative;
-  height: 6px;
+  height: 3px;
   overflow: hidden;
-  background: var(--field);
-  border-radius: 3px;
+  background: var(--panel-line);
+  border-radius: 2px;
 }
 .track i {
   position: absolute;

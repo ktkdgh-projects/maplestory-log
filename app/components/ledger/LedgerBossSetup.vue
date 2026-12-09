@@ -172,10 +172,9 @@ onBeforeUnmount(() => {
   display: grid;
   gap: 6px;
   padding: 10px 12px 12px;
-  background: color-mix(in srgb, var(--sunk) 55%, transparent);
+  background: var(--sunk);
   border: 1px solid var(--panel-line);
-  border-top: 2px solid var(--gold);
-  border-radius: 0 0 10px 10px;
+  border-radius: 12px;
   animation: rise-in 0.2s var(--ease-out);
 }
 .head {
@@ -186,10 +185,9 @@ onBeforeUnmount(() => {
 }
 h3 {
   margin: 0;
-  color: var(--gold);
+  color: var(--text);
   font-family: var(--f-title);
-  font-size: 18px;
-  font-weight: 400;
+  font-size: 16px;
 }
 h4 {
   margin: 0;

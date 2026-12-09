@@ -162,7 +162,17 @@ const verdictState = computed(() => {
 <template>
   <KeyGate v-if="!me" v-bind="KEY_GATES.review" />
 
-  <GameWindow v-else title="강화 결산" sub="기록과 기대값 비교" accent="green" class="review-win">
+  <PageFrame v-else title="강화 결산" class="review-win">
+    <template #actions>
+      <HoverInfo title="어떻게 비교하나요" align="right" below>
+        <span class="how">계산 방법 <i class="tip">i</i></span>
+        <template #info>
+          <span>스타포스는 계산기와 같은 확률·비용(위키 비용식 포함)으로 1만 번 해 본 결과와 비교해요.</span>
+          <span>쓴 메소는 이벤트·MVP 할인과 파괴 뒤 복구 메소를 넣고, 노작값은 빼요.</span>
+          <span>장비 결산에 그 날짜로 적은 값이 있으면 그 값(수기)으로 비교해요.</span>
+        </template>
+      </HoverInfo>
+    </template>
     <div class="review">
       <ReviewToolbar
         v-model:ocid="ocid"
@@ -242,22 +252,34 @@ const verdictState = computed(() => {
         <span v-for="n in 3" :key="n" class="skeleton row-skeleton" />
       </div>
 
-      <p class="foot muted">스타포스는 계산기와 같은 확률·비용(위키 비용식 포함)으로 1만 번 해 본 결과와 비교해요. 쓴 메소는 이벤트·MVP 할인과 파괴 뒤 복구 메소를 넣고, 노작값은 빼요. 장비 결산에 그 날짜로 적은 값이 있으면 그 값(수기)으로 비교해요.</p>
     </div>
-  </GameWindow>
+  </PageFrame>
 </template>
 
 <style scoped>
-/* 달력 팝업이 창 밖으로 나와도 잘리지 않게 */
-.review-win {
-  overflow: visible;
-}
-.review-win :deep(.win-t) {
-  border-radius: 10px 10px 0 0;
-}
 .review {
   display: grid;
-  gap: 14px;
+  gap: 18px;
+}
+.how {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--sub);
+  font-size: 13px;
+  cursor: help;
+}
+.tip {
+  display: inline-grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border: 1px solid var(--tip-line);
+  border-radius: 50%;
+  color: var(--faint);
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 700;
 }
 .gain {
   color: var(--gain);
@@ -265,21 +287,21 @@ const verdictState = computed(() => {
 .loss {
   color: var(--loss);
 }
+/* 스타포스·잠재: 밑줄 탭 */
 .tabs {
   display: flex;
-  gap: 4px;
+  gap: 24px;
   border-bottom: 1px solid var(--panel-line);
 }
 .tab {
   margin-bottom: -1px;
-  padding: 8px 16px;
+  padding: 0 0 10px;
   background: none;
-  border: 1px solid transparent;
-  border-bottom: 0;
-  border-radius: 10px 10px 0 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
   color: var(--sub);
   font-family: var(--f-title);
-  font-size: 17px;
+  font-size: 16px;
   cursor: pointer;
 }
 .tab small {
@@ -288,21 +310,16 @@ const verdictState = computed(() => {
   font-size: 12px;
 }
 .tab[aria-selected="true"] {
-  background: var(--panel);
-  border-color: var(--panel-line);
+  border-bottom-color: var(--text);
   color: var(--text);
 }
 .list {
   display: grid;
-  gap: 8px;
 }
 .row-skeleton {
   height: 58px;
-  border-radius: 12px;
-}
-.foot {
-  margin: 0;
-  font-size: 12px;
+  margin-bottom: 8px;
+  border-radius: 10px;
 }
 .note {
   margin: 0;

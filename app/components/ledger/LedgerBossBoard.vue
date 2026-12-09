@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { BossClear, BossPick, BossRosterCharacter, CharacterBrief, LedgerSettings } from '#shared/types'
-import { MAX_BOSS_CHARACTERS, bossOrder, bossPeriod, bossPriceDate, crystalPrice, findBoss } from '#shared/data/bosses'
+import { MAX_BOSS_CHARACTERS, WEEKLY_BOSS_LIMIT, bossOrder, bossPeriod, bossPriceDate, crystalPrice, findBoss } from '#shared/data/bosses'
 import { DEFAULT_AUCTION_FEE } from '#shared/data/auction'
 import { clearMeso, lootMeso } from '#shared/calc/boss'
 
@@ -140,7 +140,8 @@ const totals = computed(() => ({
   // 세팅한 월간 보스를 이번 달에 전부 잡았는지(이 주든 다른 주든)
   monthlyDone: rows.value.some(r => r.monthly.length) && rows.value.every(r => r.monthly.every(b => b.clear || b.takenOn)),
   loot: sumRows('loot'),
-  complete: rows.value.length > 0 && rows.value.every(r => r.complete),
+  // 보스를 아직 안 고른 캐릭터는 다 잡음 판단에서 뺀다
+  complete: rows.value.some(r => r.weeklyTotal) && rows.value.every(r => r.complete || !r.weeklyTotal),
   completeCount: rows.value.filter(r => r.complete).length,
 }))
 
@@ -246,62 +247,56 @@ function addCharacter(ocid: string) {
 
 <template>
   <div class="board">
-    <LedgerWallet :settings="settings" @changed="emit('changed')">
-      <SourceBadge type="calc" /> 결정석 {{ formatDay(bossPriceDate(clearDate)) }} 기준
-      <LedgerBossSum :week="week" :sum="totals.weeklyEarned + totals.monthlyEarned + totals.loot" />
-    </LedgerWallet>
+    <LedgerBossSummary :week="week" :price-date="bossPriceDate(clearDate)" :characters="roster.length" :totals="totals" @clear-all="clearAll(roster)" />
     <slot />
-    <LedgerBossTotals :characters="roster.length" :totals="totals" @clear-all="clearAll(roster)" />
     <p class="hint-line" :class="{ show: failure }" role="alert">{{ failure || ' ' }}</p>
 
     <div v-if="!roster.length" class="empty">
-      <img src="/favicon.svg" alt="" width="44" height="44" class="deco">
       <p class="muted">{{ editable ? '주간 보스를 도는 캐릭터를 추가하고, 캐릭터를 눌러 보스를 골라 주세요.' : '이 주에는 보스 세팅도 잡은 기록도 없어요.' }}</p>
       <button type="button" class="btn" :class="{ off: !editable }" :tabindex="editable ? 0 : -1" @click="openPicker">+ 캐릭터 추가</button>
     </div>
 
-    <ul v-else class="rows stagger">
-      <!-- 같은 높이로 바꿔 끼워 주를 넘겨도 아래 줄이 움직이지 않는다 -->
-      <li v-if="!editable" class="add-row">
-        <p class="past">지난 주는 그 주 세팅과 잡은 기록대로 보여요. 세팅은 이번 주에서 바꿀 수 있어요.</p>
-      </li>
-      <li v-else-if="roster.length < MAX_BOSS_CHARACTERS" class="add-row">
-        <button type="button" class="add" @click="openPicker">+ 캐릭터 추가 ({{ roster.length }}/{{ MAX_BOSS_CHARACTERS }})</button>
-      </li>
-      <LedgerBossRow
-        v-for="r in rows"
-        :key="r.character.ocid"
-        :row="r"
-        :characters="roster.length"
-        :editable="editable"
-        :first="order.indexOf(r.character.ocid) === 0"
-        :last="order.indexOf(r.character.ocid) === order.length - 1"
-        :open="openOcid === r.character.ocid"
-        :dragging="dragOcid === r.character.ocid"
-        :inflight="inflight"
-        :others="roster.filter(c => c.ocid !== r.character.ocid)"
-        @drag-start="startDrag($event, r.character.ocid)"
-        @drag-over="dragOver(r.character.ocid)"
-        @drag-drop="endDrag"
-        @drag-end="endDrag"
-        @move="(delta, event) => moveBy(r.character.ocid, delta, event)"
-        @toggle-setup="toggleSetup(r.character.ocid)"
-        @remove="removeCharacter(r.character)"
-        @clear-all="clearAll([r.character])"
-        @unclear-all="unclearAll(r.character)"
-        @toggle="toggle(r.character, $event)"
-        @loot="openLoot"
-        @save="setBosses(r.character.ocid, $event)"
-        @copy="(to, bosses) => copyBosses(r.character.ocid, to, bosses)"
-        @close="openOcid = null"
-      />
-    </ul>
+    <div v-else class="scroll scroll-fade">
+      <div class="heads" aria-hidden="true"><span /><span>주간 보스 <em>{{ WEEKLY_BOSS_LIMIT }}자리 · 결정석 큰 순</em></span><span>월간</span><span class="r">결정석</span></div>
+      <ul class="rows stagger">
+        <LedgerBossRow
+          v-for="r in rows"
+          :key="r.character.ocid"
+          :row="r"
+          :characters="roster.length"
+          :editable="editable"
+          :first="order.indexOf(r.character.ocid) === 0"
+          :last="order.indexOf(r.character.ocid) === order.length - 1"
+          :open="openOcid === r.character.ocid"
+          :dragging="dragOcid === r.character.ocid"
+          :inflight="inflight"
+          :others="roster.filter(c => c.ocid !== r.character.ocid)"
+          @drag-start="startDrag($event, r.character.ocid)"
+          @drag-over="dragOver(r.character.ocid)"
+          @drag-drop="endDrag"
+          @drag-end="endDrag"
+          @move="(delta, event) => moveBy(r.character.ocid, delta, event)"
+          @toggle-setup="toggleSetup(r.character.ocid)"
+          @remove="removeCharacter(r.character)"
+          @clear-all="clearAll([r.character])"
+          @unclear-all="unclearAll(r.character)"
+          @toggle="toggle(r.character, $event)"
+          @loot="openLoot"
+          @save="setBosses(r.character.ocid, $event)"
+          @copy="(to, bosses) => copyBosses(r.character.ocid, to, bosses)"
+          @close="openOcid = null"
+        />
+      </ul>
+      <!-- 같은 높이로 바꿔 끼워 주를 넘겨도 아래가 움직이지 않는다 -->
+      <p v-if="!editable" class="add past">지난 주는 그 주 세팅과 잡은 기록대로 보여요</p>
+      <button v-else-if="roster.length < MAX_BOSS_CHARACTERS" type="button" class="add" @click="openPicker">+ 캐릭터 추가 <em>{{ MAX_BOSS_CHARACTERS - roster.length }}자리 남음</em></button>
+
+    </div>
     <LedgerLootModal v-model="lootOpen" :clear="lootClear" :fee-rate="settings?.feeRate ?? DEFAULT_AUCTION_FEE" @saved="emit('changed')" />
     <AppModal v-model="pickerOpen" title="보스 도는 캐릭터 추가">
       <p v-if="!candidates" class="muted">캐릭터 목록을 불러오는 중이에요…</p>
       <CharacterPicker v-else :characters="candidates.filter(c => !roster.some(r => r.ocid === c.ocid))" :busy="false" @pick="addCharacter" />
     </AppModal>
-
   </div>
 </template>
 
@@ -311,67 +306,89 @@ function addCharacter(ocid: string) {
   flex-direction: column;
   gap: 10px;
   min-height: 0;
+  flex: 1;
+}
+/* 캐릭터가 많을 때만 이 칸 안에서 굴린다. 막대가 오른쪽 숫자에 붙지 않게 앞에 여백을 둔다 */
+.scroll {
+  --boss-cols: 196px minmax(0, 1fr) 124px 104px;
+  --boss-gap: 22px;
+  flex: 0 1 auto;
+  min-height: 0;
+  margin-right: -16px;
+  padding-right: 16px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+/* 줄(LedgerBossRow)과 같은 칸 나눔 */
+.heads {
+  display: grid;
+  grid-template-columns: var(--boss-cols);
+  gap: var(--boss-gap);
+  padding-bottom: 6px;
+  color: var(--sub);
+  font-size: 12px;
+  font-weight: 600;
+}
+.heads em {
+  margin-left: 4px;
+  color: var(--faint);
+  font-style: normal;
+  font-weight: 500;
+}
+.heads .r {
+  text-align: right;
 }
 .rows {
   display: grid;
-  align-content: start;
-  gap: 8px;
-  min-height: 0;
   margin: 0;
-  padding: 4px 2px;
-  overflow-y: auto;
-  scrollbar-gutter: stable;
+  padding: 0;
   list-style: none;
-  scrollbar-width: thin;
-}
-.add-row {
-  display: grid;
 }
 .add {
-  min-height: 38px;
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 7px 0;
   background: none;
-  border: 1px dashed var(--panel-line);
-  border-radius: 10px;
+  border: 0;
+  border-top: 1px dashed var(--tip-line);
+  border-bottom: 1px solid var(--panel-line);
   color: var(--sub);
   font: inherit;
-  font-size: 14px;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
   cursor: pointer;
-  transition: border-color var(--fast) ease, color var(--fast) ease;
+  transition: color var(--fast) ease;
 }
-.add:hover:not(:disabled) {
-  border-color: var(--gold);
-  color: var(--gold);
+.add em {
+  margin-left: 6px;
+  color: var(--faint);
+  font-style: normal;
+  font-weight: 500;
+}
+button.add:hover {
+  color: var(--text);
 }
 .past {
-  display: grid;
-  place-items: center;
-  min-height: 38px;
-  margin: 0;
-  border: 1px dashed var(--panel-line);
-  border-radius: 10px;
-  color: var(--sub);
-  font-size: 13px;
-  text-align: center;
+  cursor: default;
+  font-weight: 500;
 }
 .empty {
   display: grid;
   justify-items: center;
-  gap: 10px;
-  padding: 40px 20px;
-  background: var(--panel);
+  gap: 12px;
+  padding: 48px 20px;
   border: 1px dashed var(--panel-line);
-  border-radius: 10px;
+  border-radius: 12px;
   text-align: center;
-}
-.empty img {
-  animation: bob 2s ease-in-out 1;
 }
 .off {
   visibility: hidden;
 }
 .hint-line {
   height: 18px;
-  margin: -4px 0 -4px;
+  margin: -8px 0 -6px;
   overflow: hidden;
   color: var(--loss);
   font-size: 13px;
@@ -382,5 +399,10 @@ function addCharacter(ocid: string) {
 }
 .hint-line.show {
   opacity: 1;
+}
+@media (max-width: 1100px) {
+  .heads {
+    display: none;
+  }
 }
 </style>

@@ -3,41 +3,41 @@
 .game-dark {
   color-scheme: dark;
 
-  --page: #141828;
-  --bar: #0e111c;
-  --win: #232a42;
-  --win-line: #4b5578;
-  --title: #2f3757;
-  --panel: #1a1f33;
-  --panel-line: #3a4366;
-  --tip-line: #8a93b8;
+  --page: #0f1115;
+  --bar: #0f1115;
+  --win: #171a21;
+  --win-line: #262a33;
+  --title: #171a21;
+  --panel: #171a21;
+  --panel-line: #262a33;
+  --tip-line: #3a3f4b;
 
-  --text: #e8ecf7;
-  --sub: #a5aecb;
-  --gold: #f2c14e;
-  --on-gold: #2a2110;
-  --gain: #7fd99a;
-  --loss: #ff8a7a;
-  --exp: #e8d44d;
-  --on-gain: #10261a;
-  --gold-warm: #ffb347;
-  --gold-light: #ffe08a;
+  --text: #eceef2;
+  --sub: #9ba1ad;
+  --gold: #ff8a3d;
+  --on-gold: #1d1006;
+  --gain: #5fd497;
+  --loss: #ff7b72;
+  --exp: #ff8a3d;
+  --on-gain: #0d2418;
+  --gold-warm: #ff9a52;
+  --gold-light: #ffb27a;
   --orange: #ff9f5a;
-  --purple: #c48bff;
-  --lamp-off: #3a4366;
-  --lamp-gold: #ffe7a3;
+  --purple: #b48cff;
+  --lamp-off: #313644;
+  --lamp-gold: #ffc79e;
   --lamp-green: #c9f5d6;
-  --faint: #5d6688;
+  --faint: #687080;
   /* 바탕보다 한 단계 들어간 칸, 입력·막대 바탕, 흰 덧칠(밝은 모드에선 글자색 덧칠) */
-  --sunk: #0a0c16;
-  --field: #141a30;
+  --sunk: #0b0d10;
+  --field: #0b0d10;
   --tint: #ffffff;
-  --on-accent: #10131f;
-  --slot-top: #2c3350;
-  --slot-bot: #1d2238;
-  --stage-top: #1b2a52;
-  --stage-bot: #101a36;
-  --stage-line: #3b5aa0;
+  --on-accent: #1d1006;
+  --slot-top: #1c1f27;
+  --slot-bot: #171a21;
+  --stage-top: #1b1f29;
+  --stage-bot: #13161d;
+  --stage-line: #2c3140;
   /* 잠재 등급 색(게임과 같은 색). 밝은 모드에선 같은 색을 진하게 */
   --grade-rare: #5cb8ff;
   --grade-epic: #b46cff;
@@ -45,10 +45,10 @@
   --grade-legendary: #7ee05a;
 
   /* SourceBadge 색: API · 계산 · 입력 · 불가 */
-  --api: #7fb2ff;
-  --calc: #b79cff;
-  --input: #f2c14e;
-  --none: #8a93b8;
+  --api: #9ba1ad;
+  --calc: #9ba1ad;
+  --input: #ff8a3d;
+  --none: #687080;
 
   --sky-top: #4e7bcb;
   --sky-bot: #a7cbf2;
@@ -64,56 +64,58 @@
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --fast: 0.18s;
   --normal: 0.35s;
-  --glow: 0 0 0 1px var(--gold), 0 0 14px color-mix(in srgb, var(--gold) 35%, transparent);
+  --glow: 0 0 0 1px var(--gold), 0 0 0 4px color-mix(in srgb, var(--gold) 18%, transparent);
 
-  --f-title: "Do Hyeon", "Nanum Gothic", system-ui, sans-serif;
-  --f-body: "Nanum Gothic", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
-  --f-pixel: "Silkscreen", ui-monospace, "Consolas", monospace;
+  --f-title: "Pretendard Title", "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --f-body: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  /* 예전 픽셀 글꼴 자리. 이제 제목 글꼴과 같다 */
+  --f-pixel: var(--f-title);
+  --f-logo: "Do Hyeon", var(--f-title);
 }
 
 /* 밝은 모드. data-theme은 plugins/theme이 붙인다(쿠키 값, 없으면 컴퓨터 설정) */
 :root[data-theme="light"] {
   color-scheme: light;
-  --page: #eef0f5;
-  --bar: #ffffff;
+  --page: #f6f5f2;
+  --bar: #f6f5f2;
   --win: #ffffff;
-  --win-line: #d5dae5;
-  --title: #f4f6fa;
-  --panel: #f6f7fb;
-  --panel-line: #dfe3ec;
-  --tip-line: #aab2c5;
-  --text: #1c2232;
-  --sub: #5e6679;
-  --faint: #9aa1b2;
-  --gold: #b07a0c;
+  --win-line: #e4e1da;
+  --title: #ffffff;
+  --panel: #ffffff;
+  --panel-line: #e4e1da;
+  --tip-line: #cfcac0;
+  --text: #17191d;
+  --sub: #5d636e;
+  --faint: #8e939c;
+  --gold: #e8692a;
   --on-gold: #ffffff;
-  --gain: #1c8a4b;
-  --loss: #cc3d35;
-  --exp: #977a0c;
+  --gain: #188a4f;
+  --loss: #d23f37;
+  --exp: #e8692a;
   --on-gain: #ffffff;
-  --gold-warm: #c2700f;
-  --gold-light: #8d6a12;
+  --gold-warm: #d9601f;
+  --gold-light: #c4561c;
   --orange: #d0681f;
-  --purple: #8650dc;
-  --lamp-off: #d4d9e3;
+  --purple: #7d45d8;
+  --lamp-off: #dcd8d0;
   --lamp-gold: #f0cf73;
   --lamp-green: #94dbad;
-  --api: #2f63cf;
-  --calc: #6b4fe0;
-  --input: #b07a0c;
-  --none: #8a93a8;
-  --sunk: #e7eaf1;
-  --field: #f1f3f8;
+  --api: #5d636e;
+  --calc: #5d636e;
+  --input: #e8692a;
+  --none: #8e939c;
+  --sunk: #efede8;
+  --field: #efede8;
   --tint: #1c2232;
   --on-accent: #ffffff;
-  --slot-top: #f7f8fb;
-  --slot-bot: #e9edf4;
-  --stage-top: #e8eefb;
-  --stage-bot: #d6e0f5;
-  --stage-line: #9db3e0;
+  --slot-top: #fbfaf8;
+  --slot-bot: #f1efea;
+  --stage-top: #f1efe9;
+  --stage-bot: #e8e5de;
+  --stage-line: #d6d2c9;
   --grade-rare: #1f78c8;
   --grade-epic: #8a3fe0;
   --grade-unique: #b8860b;
   --grade-legendary: #3c9a22;
-  --glow: 0 0 0 1px var(--gold), 0 0 10px rgb(176 122 12 / 0.25);
+  --glow: 0 0 0 1px var(--gold), 0 0 0 4px color-mix(in srgb, var(--gold) 14%, transparent);
 }

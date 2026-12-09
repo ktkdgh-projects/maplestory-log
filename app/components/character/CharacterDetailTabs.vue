@@ -5,15 +5,16 @@ defineProps<{ character: CharacterDetail }>()
 
 const TABS = ['헥사', '심볼', '스탯', '유니온'] as const
 const tab = ref<typeof TABS[number]>('헥사')
+const options = TABS.map(name => ({ value: name, label: name }))
 </script>
 
 <template>
-  <GameWindow title="상세" accent="purple" fill>
-    <div class="tabs" role="tablist" aria-label="상세 탭">
-      <MenuButton v-for="name in TABS" :key="name" :active="tab === name" role="tab" :aria-selected="tab === name" :aria-pressed="null" @click="tab = name">
-        {{ name }}
-      </MenuButton>
-    </div>
+  <section class="detail">
+    <header class="head">
+      <CharacterSeg v-model="tab" tabs label="상세 탭" :options="options" />
+      <!-- 헥사·심볼은 넥슨 값에 비용 계산을 더한 것 -->
+      <span class="when" :title="`넥슨 Open API${tab === '헥사' || tab === '심볼' ? ' · 비용은 계산' : ''} · 1시간마다 새로 불러와요`">{{ formatDateTime(character.fetchedAt) }} 기준</span>
+    </header>
 
     <div class="tab-body scroll-fade" role="tabpanel" :aria-label="tab">
       <Transition name="fade" mode="out-in">
@@ -23,36 +24,35 @@ const tab = ref<typeof TABS[number]>('헥사')
         <CharacterUnionPanel v-else :ocid="character.ocid" :world="character.world" :union-level="character.unionLevel" :union-grade="character.unionGrade" />
       </Transition>
     </div>
-
-    <p class="foot">
-      <SourceBadge type="api" />
-      <!-- 계산 배지가 없는 탭에서도 자리를 지켜 뒤 글자가 옮겨 다니지 않게 한다 -->
-      <SourceBadge type="calc" :style="{ visibility: tab === '헥사' || tab === '심볼' ? 'visible' : 'hidden' }" />
-      <span>{{ formatDateTime(character.fetchedAt) }} 기준 · 1시간마다 새로 불러와요</span>
-    </p>
-  </GameWindow>
+  </section>
 </template>
 
 <style scoped>
-.tabs {
+.detail {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.tab-body {
-  flex: 1;
+  flex-direction: column;
+  gap: 16px;
   min-height: 0;
-  overflow-y: auto;
-  scrollbar-gutter: stable;
-  scrollbar-width: thin;
 }
-.foot {
+.head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  margin: 0;
-  color: var(--sub);
+  gap: 8px 12px;
+}
+.when {
+  margin-left: auto;
+  color: var(--faint);
   font-size: 12px;
+  cursor: help;
+}
+/* 스크롤 막대가 오른쪽 숫자에 붙지 않게 막대 앞에 여백을 둔다 */
+.tab-body {
+  flex: 1;
+  min-height: 0;
+  padding-right: 12px;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
 }
 </style>

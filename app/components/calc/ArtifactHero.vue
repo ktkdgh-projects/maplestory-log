@@ -66,10 +66,8 @@ const dateAfter = (weeks: number | null) => (weeks === null ? '-' : formatDay(ad
   align-items: center;
   gap: 18px;
   min-height: 92px;
-  padding: 12px 16px;
-  background: radial-gradient(480px 160px at 0 50%, color-mix(in srgb, var(--api) 18%, transparent), transparent 70%), var(--panel);
-  border: 1px solid color-mix(in srgb, var(--api) 55%, var(--panel-line));
-  border-radius: 14px;
+  padding: 0 0 18px;
+  border-bottom: 1px solid var(--panel-line);
 }
 .hero-skeleton {
   grid-column: 1 / -1;
@@ -85,13 +83,13 @@ const dateAfter = (weeks: number | null) => (weeks === null ? '-' : formatDay(ad
   place-content: center;
   width: 68px;
   height: 68px;
-  background: radial-gradient(closest-side, var(--panel) 78%, transparent 79%), conic-gradient(var(--api) var(--p), var(--bar) 0);
+  background: radial-gradient(closest-side, var(--page) 84%, transparent 85%), conic-gradient(var(--gold) var(--p), var(--sunk) 0);
   border-radius: 50%;
   text-align: center;
   line-height: 1;
 }
 .ring b {
-  color: var(--api);
+  color: var(--text);
   font: 26px var(--f-title);
 }
 .ring small {
@@ -104,16 +102,15 @@ const dateAfter = (weeks: number | null) => (weeks === null ? '-' : formatDay(ad
   font-size: 13px;
 }
 .bar {
-  height: 8px;
+  height: 6px;
   overflow: hidden;
-  background: var(--bar);
-  border: 1px solid var(--panel-line);
+  background: var(--sunk);
   border-radius: 999px;
 }
 .bar i {
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, var(--api), #bff0ff);
+  background: var(--gold);
 }
 .facts {
   display: flex;
@@ -122,17 +119,18 @@ const dateAfter = (weeks: number | null) => (weeks === null ? '-' : formatDay(ad
 .facts div {
   display: grid;
   gap: 2px;
-  padding: 0 14px;
+  padding: 0 22px;
   border-left: 1px solid var(--panel-line);
-  text-align: center;
+  text-align: left;
 }
 .facts dt {
   color: var(--sub);
-  font-size: 11.5px;
+  font-size: 12.5px;
 }
 .facts dd {
   margin: 0;
-  font: 19px var(--f-title);
+  font: 22px var(--f-title);
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
 .facts dd small {
@@ -147,22 +145,19 @@ const dateAfter = (weeks: number | null) => (weeks === null ? '-' : formatDay(ad
   justify-self: end;
   gap: 2px;
   max-width: 100%;
-  padding: 8px 14px;
-  background: color-mix(in srgb, var(--gold) 10%, transparent);
-  border: 1px solid var(--gold);
-  border-radius: 10px;
-  text-align: right;
+  padding: 2px 0 2px 16px;
+  border-left: 2px solid var(--gold);
+  text-align: left;
 }
 .verdict.good {
-  background: color-mix(in srgb, var(--gain) 10%, transparent);
-  border-color: var(--gain);
+  border-color: var(--tip-line);
 }
 .verdict b {
   color: var(--gold);
-  font: 18px var(--f-title);
+  font: 16px var(--f-title);
 }
 .verdict.good b {
-  color: var(--gain);
+  color: var(--text);
 }
 .verdict small {
   color: var(--sub);
@@ -171,7 +166,7 @@ const dateAfter = (weeks: number | null) => (weeks === null ? '-' : formatDay(ad
 @media (max-height: 860px) {
   .hero {
     min-height: 0;
-    padding: 6px 14px;
+    padding: 0 0 12px;
   }
   .ring {
     width: 54px;

@@ -158,7 +158,8 @@ const percent = (p: number) => `${(p * 100).toFixed(p < 0.1 && p > 0 ? 2 : 1)}%`
 </script>
 
 <template>
-  <GameWindow class="fit" title="스타포스 기대값" sub="일반 장비 · 스타캐치 보너스가 합쳐진 확률" accent="purple" fill>
+  <PageFrame class="fit" title="스타포스 기대값">
+    <template #actions><span>일반 장비 · 스타캐치 보너스가 합쳐진 확률</span></template>
     <div class="calc-layout">
       <form class="calc-inputs" @submit.prevent novalidate>
         <section class="calc-section">
@@ -207,14 +208,14 @@ const percent = (p: number) => `${(p * 100).toFixed(p < 0.1 && p > 0 ? 2 : 1)}%`
             <StarforceSundayToggle v-if="sunday" :sunday="sunday" :applied="sundayApplied" @toggle="setSundayEffects(!sundayApplied)" />
           </h3>
           <div class="calc-field">
-            <span class="calc-label">파괴방지 · 고른 성급만, 비용 +200%</span>
-            <div class="calc-chips grid" style="--cols: 3" role="group" aria-label="파괴방지">
-              <button v-for="s in PROTECT_STARS" :key="s" type="button" class="calc-chip" :aria-pressed="protect.includes(s) && canProtect(s)" :disabled="!canProtect(s)" @click="toggleProtect(s)">★{{ s }} 시도</button>
+            <span class="calc-label">파괴방지 · 고른 성급 시도만, 비용 +200%</span>
+            <div class="calc-checks" style="--cols: 3" role="group" aria-label="파괴방지">
+              <button v-for="s in PROTECT_STARS" :key="s" type="button" class="calc-chip" :aria-pressed="protect.includes(s) && canProtect(s)" :disabled="!canProtect(s)" @click="toggleProtect(s)">★{{ s }}</button>
             </div>
           </div>
           <div class="calc-field">
             <span class="calc-label">썬데이 이벤트</span>
-            <div class="calc-chips">
+            <div class="calc-checks">
               <button type="button" class="calc-chip" :aria-pressed="discount" @click="discount = !discount">비용 30% 할인</button>
               <button type="button" class="calc-chip" :aria-pressed="sure" @click="sure = !sure">5·10·15성 100%</button>
               <button type="button" class="calc-chip" :aria-pressed="lessDestroy" @click="lessDestroy = !lessDestroy">21성 이하 파괴 30%↓</button>
@@ -229,8 +230,8 @@ const percent = (p: number) => `${(p * 100).toFixed(p < 0.1 && p > 0 ? 2 : 1)}%`
             <span class="calc-label">MVP 할인 (17성까지)</span>
             <div class="calc-chips">
               <button v-for="d in MVP_DISCOUNTS" :key="d.label" type="button" class="calc-chip" :aria-pressed="mvp === d.rate" @click="mvp = d.rate">{{ d.label }}</button>
-              <button type="button" class="calc-chip" :aria-pressed="pc" @click="pc = !pc">PC방 5%</button>
             </div>
+            <button type="button" class="calc-check" :aria-pressed="pc" @click="pc = !pc">PC방 5%</button>
           </div>
         </div>
       </form>
@@ -240,10 +241,14 @@ const percent = (p: number) => `${(p * 100).toFixed(p < 0.1 && p > 0 ? 2 : 1)}%`
 
         <div v-if="calcError && !calculating" class="form-error">{{ calcError }}</div>
         <template v-else-if="plan">
-          <p class="calc-say">
-            보통 <em>{{ formatShortNumber(plan.mean.meso) }}</em> 들어요.<br>
-            <span class="s2">절반은 <em>{{ formatShortNumber(plan.p50) }}</em> 안에 끝나고, 운이 나쁘면(10%) <em class="bad">{{ formatShortNumber(plan.p90) }}</em>까지 들어요. 파괴는 평균 <em>{{ countText(plan.mean.destroys) }}번</em>.</span>
-          </p>
+          <div class="calc-hero">
+            <div class="calc-hero-n"><small>보통 드는 메소</small><b>{{ formatShortNumber(plan.mean.meso) }}</b></div>
+            <dl class="calc-hero-side">
+              <div><dt>절반은 이 안에</dt><dd>{{ formatShortNumber(plan.p50) }}</dd></div>
+              <div><dt>운이 나쁘면 (10%)</dt><dd>{{ formatShortNumber(plan.p90) }}</dd></div>
+              <div><dt>파괴 평균</dt><dd>{{ countText(plan.mean.destroys) }}번</dd></div>
+            </dl>
+          </div>
 
           <StarforceHistogram :plan="plan" />
 
@@ -270,7 +275,7 @@ const percent = (p: number) => `${(p * 100).toFixed(p < 0.1 && p > 0 ? 2 : 1)}%`
         </div>
       </section>
     </div>
-  </GameWindow>
+  </PageFrame>
 </template>
 
 <style scoped>
@@ -281,12 +286,6 @@ const percent = (p: number) => `${(p * 100).toFixed(p < 0.1 && p > 0 ? 2 : 1)}%`
 }
 .calc-skeleton {
   height: 220px;
-}
-/* 파괴 복구는 돈이 크게 갈리는 칸이라 붉은 기운으로 눈에 띄게 */
-.restore {
-  gap: 8px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--loss) 7%, transparent), transparent);
-  padding-block: 7px;
 }
 /* 이름과 입력칸을 한 줄에 두어 입력 칸 전체가 한 화면에 들어오게 한다 */
 .copy-input {
@@ -309,7 +308,7 @@ const percent = (p: number) => `${(p * 100).toFixed(p < 0.1 && p > 0 ? 2 : 1)}%`
   gap: 8px;
 }
 .star-range .arrow {
-  color: var(--sub);
+  color: var(--faint);
 }
 .src-more {
   cursor: help;
@@ -319,21 +318,25 @@ const percent = (p: number) => `${(p * 100).toFixed(p < 0.1 && p > 0 ? 2 : 1)}%`
   padding: 0;
 }
 .fold-section .more {
-  padding: 0 16px 16px;
+  gap: 10px;
+  padding: 0 0 16px;
 }
 .star {
   color: var(--gold);
 }
 .fold {
   align-self: flex-start;
-  padding: 8px 0 0;
+  padding: 0;
   background: none;
   border: 0;
-  border-top: 1px dashed var(--panel-line);
   color: var(--sub);
   font: inherit;
   font-size: 13px;
+  font-weight: 600;
   text-align: left;
   cursor: pointer;
+}
+.fold:hover {
+  color: var(--text);
 }
 </style>

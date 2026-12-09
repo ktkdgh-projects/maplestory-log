@@ -266,6 +266,8 @@ async function removeSheet() {
           <tr v-if="!rows.length">
             <td :colspan="feeColumn ? 15 : 14" class="muted empty-row">{{ sheet.ocid ? '"현재 장비 불러오기"로 장비를 채우거나 아래에서 직접 추가해 주세요.' : '아래에서 장비를 추가해 주세요.' }}</td>
           </tr>
+          <!-- 줄이 적어도 남은 높이를 이 빈 줄이 채워 합계 줄이 늘 표 맨 아래에 붙는다 -->
+          <tr class="filler" aria-hidden="true"><td :colspan="feeColumn ? 15 : 14" /></tr>
         </tbody>
         <tfoot>
           <tr>
@@ -302,11 +304,14 @@ async function removeSheet() {
   gap: 8px;
   min-height: 0;
 }
+/* relative: 줄 안의 화면 읽기용 글자(sr-only)가 표 밖 문서 높이를 늘려 페이지 전체가 스크롤되지 않게 이 칸 안에 가둔다 */
 .table-wrap {
+  position: relative;
   flex: 1;
   min-height: 0;
   overflow: auto;
   scrollbar-gutter: stable;
+  background: var(--panel);
   border: 1px solid var(--panel-line);
   border-radius: 8px;
   scrollbar-width: thin;
@@ -314,6 +319,7 @@ async function removeSheet() {
 /* 칸 너비를 고정해야 머리글·값·합계가 같은 세로줄에 선다 */
 table {
   width: 100%;
+  height: 100%;
   min-width: 1172px;
   table-layout: fixed;
   border-collapse: collapse;
@@ -338,23 +344,23 @@ th {
   position: sticky;
   top: 0;
   z-index: 1;
-  height: 36px;
-  background: var(--title);
-  color: var(--sub);
-  font-family: var(--f-title);
-  font-size: 14px;
-  font-weight: 400;
+  height: 34px;
+  background: var(--win);
+  box-shadow: inset 0 -1px 0 var(--panel-line);
+  color: var(--faint);
+  font-size: 12px;
+  font-weight: 600;
   text-align: left;
 }
 td {
   height: 38px;
-  border-top: 1px solid color-mix(in srgb, var(--panel-line) 60%, transparent);
+  border-top: 1px solid var(--panel-line);
 }
 tbody tr {
   transition: background var(--fast) ease, opacity var(--fast) ease;
 }
 tbody tr:hover {
-  background: color-mix(in srgb, var(--tint) 3%, transparent);
+  background: color-mix(in srgb, var(--win) 80%, transparent);
 }
 /* 서버 id를 받기 전엔 고칠 수 없어 흐리게 둔다 */
 tbody tr.pending {
@@ -378,6 +384,14 @@ tbody tr.dragging {
 .invest {
   color: var(--gold);
 }
+tr.filler td {
+  height: auto;
+  padding: 0;
+  border-top: 0;
+}
+tbody tr.filler:hover {
+  background: none;
+}
 .empty-row {
   height: 80px;
   text-align: center;
@@ -385,12 +399,11 @@ tbody tr.dragging {
 tfoot td {
   position: sticky;
   bottom: 0;
-  height: 40px;
-  font-weight: 700;
-  background: var(--title);
-  border-top: 2px solid var(--win-line);
+  height: 42px;
+  background: var(--win);
+  box-shadow: inset 0 1px 0 var(--tip-line);
   font-family: var(--f-title);
-  font-size: 15px;
+  font-size: 14.5px;
 }
 .sum-label {
   color: var(--sub);
@@ -410,6 +423,8 @@ tfoot td {
   align-items: center;
   gap: 6px;
   margin-top: 8px;
+  /* 오른쪽 아래 메모 버튼에 가리지 않게 비켜 둔다 */
+  margin-right: 56px;
   margin-left: auto;
 }
 .add .name-input {
@@ -449,7 +464,7 @@ tfoot td {
     position: sticky;
     left: 0;
     z-index: 3;
-    background: var(--title);
+    background: var(--page);
     box-shadow: 1px 0 0 var(--panel-line);
   }
   .add {

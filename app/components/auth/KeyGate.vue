@@ -5,7 +5,7 @@ defineProps<KeyGateInfo>()
 </script>
 
 <template>
-  <GameWindow :title="title" sub="API 키를 등록하면 바로 쓸 수 있어요" :accent="accent">
+  <GameWindow :title="title" sub="API 키를 등록하면 바로 쓸 수 있어요">
     <div class="gate">
       <section class="about">
         <NpcSay>{{ lead }}</NpcSay>

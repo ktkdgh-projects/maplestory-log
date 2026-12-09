@@ -62,24 +62,24 @@ const ICONS = assetsByName(import.meta.glob<string>('~/assets/artifact/*.png', {
 .crystal {
   position: relative;
   display: grid;
-  grid-template-columns: 96px minmax(0, 1fr);
+  grid-template-columns: 88px minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
   column-gap: 0;
   row-gap: 4px;
   min-height: 0;
-  padding: 8px 10px 8px 4px;
+  padding: 10px 12px 10px 8px;
   overflow: hidden;
-  background: radial-gradient(90px 90px at 44px 50%, rgb(140 120 255 / 0.35), transparent 70%), linear-gradient(160deg, rgb(106 79 216 / 0.3), rgb(43 35 112 / 0.2) 60%), var(--panel);
-  border: 1px solid #6f66c4;
-  border-radius: 14px;
+  background: var(--win);
+  border: 1px solid var(--panel-line);
+  border-radius: 12px;
 }
 .crystal.locked {
-  background: var(--panel);
-  border: 1px dashed var(--panel-line);
+  background: none;
+  border: 1px dashed var(--tip-line);
 }
 .crystal.next {
+  background: none;
   border: 1px dashed var(--gold);
-  background: radial-gradient(90px 90px at 44px 50%, color-mix(in srgb, var(--gold) 18%, transparent), transparent 70%), var(--panel);
 }
 .crystal.expired {
   opacity: 0.55;
@@ -93,11 +93,11 @@ const ICONS = assetsByName(import.meta.glob<string>('~/assets/artifact/*.png', {
   align-self: center;
 }
 .c-art img {
-  width: 116px;
-  height: 116px;
+  width: 80px;
+  height: 80px;
   max-width: none;
   object-fit: contain;
-  filter: drop-shadow(0 0 10px rgb(111 214 255 / 0.55));
+  filter: none;
 }
 .crystal.locked .c-art img {
   filter: grayscale(1) brightness(0.55);
@@ -109,7 +109,7 @@ const ICONS = assetsByName(import.meta.glob<string>('~/assets/artifact/*.png', {
   align-items: center;
   gap: 8px;
   min-width: 0;
-  margin-left: -10px;
+  margin-left: 8px;
 }
 .c-name {
   flex: 1;
@@ -127,12 +127,11 @@ const ICONS = assetsByName(import.meta.glob<string>('~/assets/artifact/*.png', {
 .pips i {
   width: 6px;
   height: 6px;
-  transform: rotate(45deg);
-  background: color-mix(in srgb, var(--tint) 20%, transparent);
+  border-radius: 50%;
+  background: var(--tip-line);
 }
 .pips i.on {
-  background: #fff;
-  box-shadow: 0 0 4px #fff;
+  background: var(--text);
 }
 .lock {
   position: absolute;
@@ -140,9 +139,9 @@ const ICONS = assetsByName(import.meta.glob<string>('~/assets/artifact/*.png', {
   left: 50%;
   translate: -50% 0;
   padding: 0 7px;
-  background: var(--bar);
+  background: var(--page);
   border: 1px solid var(--panel-line);
-  border-radius: 999px;
+  border-radius: 6px;
   color: var(--sub);
   font-size: 11px;
   white-space: nowrap;
@@ -158,8 +157,8 @@ const ICONS = assetsByName(import.meta.glob<string>('~/assets/artifact/*.png', {
   z-index: 1;
   display: grid;
   align-content: center;
-  gap: 4px;
-  margin: 0 0 0 -18px;
+  gap: 3px;
+  margin: 0 0 0 8px;
   padding: 0;
   list-style: none;
 }
@@ -168,26 +167,19 @@ const ICONS = assetsByName(import.meta.glob<string>('~/assets/artifact/*.png', {
   align-items: center;
   gap: 6px;
   min-width: 0;
-  padding: 3px 10px;
-  background: color-mix(in srgb, var(--sunk) 86%, transparent);
-  border: 1px solid color-mix(in srgb, var(--tint) 8%, transparent);
-  border-radius: 999px;
+  padding: 1px 0;
+  color: var(--sub);
   font-size: 12.5px;
   white-space: nowrap;
 }
 .opts li.change {
-  background: color-mix(in srgb, var(--gold) 10%, transparent);
-  border: 1px dashed var(--gold);
+  color: var(--text);
 }
 .dot {
-  flex: none;
-  width: 7px;
-  height: 7px;
-  background: var(--c);
-  border-radius: 2px;
+  display: none;
 }
 .opts s {
-  color: var(--sub);
+  color: var(--faint);
 }
 .arrow {
   color: var(--gold);
@@ -216,8 +208,8 @@ const ICONS = assetsByName(import.meta.glob<string>('~/assets/artifact/*.png', {
     padding: 4px 8px 4px 2px;
   }
   .c-art img {
-    width: 92px;
-    height: 92px;
+    width: 72px;
+    height: 72px;
   }
   .c-name {
     font-size: 14px;
@@ -226,7 +218,7 @@ const ICONS = assetsByName(import.meta.glob<string>('~/assets/artifact/*.png', {
     gap: 2px;
   }
   .opts li {
-    padding: 1px 9px;
+    padding: 0;
     font-size: 12px;
   }
 }

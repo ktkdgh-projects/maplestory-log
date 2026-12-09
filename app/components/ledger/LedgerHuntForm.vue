@@ -2,12 +2,13 @@
 import type { HuntEntry, HuntInput } from '#shared/types'
 import { fragmentWorth, mesoPerHour } from '#shared/calc/ledger'
 
-// fragmentPrice: 조각을 최근에 판 값(수수료 뺀 개당 메소). 적는 조각을 메소로 쳐서 보여 준다
+// 사냥 기록 창 안의 입력. fragmentPrice: 조각을 최근에 판 값(수수료 뺀 개당 메소). 적는 조각을 메소로 쳐서 보여 준다
 const props = defineProps<{ date: string, entry: HuntEntry | null, fragmentPrice?: number | null }>()
 const emit = defineEmits<{ saved: [], cancel: [] }>()
 
+const FRAGMENT_ICON = '/icons/sol-erda-fragment.png'
 const e = props.entry
-const form = reactive({ minutes: e?.minutes ?? null, fragments: e?.fragments || null, traces: e?.traces || null, memo: e?.memo ?? '' } as { minutes: number | null, fragments: number | null, traces: number | null, memo: string })
+const form = reactive({ minutes: e?.minutes ?? null, fragments: e?.fragments || null, traces: e?.traces || null } as { minutes: number | null, fragments: number | null, traces: number | null })
 const meso = ref<number | null>(e?.meso || null)
 const busy = ref(false)
 const failure = ref('')
@@ -17,7 +18,8 @@ const num = (value: unknown) => (typeof value === 'number' && Number.isFinite(va
 const fragWorth = computed(() => fragmentWorth(num(form.fragments), props.fragmentPrice))
 
 async function submit() {
-  const body: HuntInput = { date: e?.date ?? props.date, meso: meso.value ?? 0, fragments: num(form.fragments), traces: num(form.traces), minutes: form.minutes, memo: form.memo.trim() || null }
+  // 메모 칸은 없앴다. 예전에 적어 둔 메모는 고칠 때 지우지 않고 그대로 둔다
+  const body: HuntInput = { date: e?.date ?? props.date, meso: meso.value ?? 0, fragments: num(form.fragments), traces: num(form.traces), minutes: form.minutes, memo: e?.memo ?? null }
   if (!body.meso && !body.fragments && !body.traces) {
     failure.value = '번 메소나 조각·주흔 중 하나는 적어 주세요.'
     return
@@ -39,9 +41,12 @@ async function submit() {
 </script>
 
 <template>
-  <form class="form" @submit.prevent="submit" novalidate>
-    <div class="field">
-      <span class="label">소재비 개수 <small>(1개 = {{ SOJAEBI_MINUTES }}분)</small><b class="per-hour" :class="{ off: !perHour }">시간당 {{ perHour ? formatKoreanNumber(perHour) : '-' }}</b></span>
+  <form class="form" novalidate @submit.prevent="submit">
+    <section class="sec">
+      <div class="sec-h">
+        <span>소재비 <small>1개 = {{ SOJAEBI_MINUTES }}분</small></span>
+        <b class="per-hour" :class="{ off: !perHour }">시간당 {{ perHour ? formatKoreanNumber(perHour) : '-' }}</b>
+      </div>
       <div class="sojaebi" role="radiogroup" aria-label="소재비 개수">
         <button
           v-for="n in SOJAEBI_MAX"
@@ -56,18 +61,29 @@ async function submit() {
           {{ n }}
         </button>
       </div>
-    </div>
-    <div class="amounts">
-      <MesoInput id="hunt-meso" v-model="meso" label="번 메소" @input="failure = ''" />
+    </section>
+
+    <section class="sec">
+      <MesoInput id="hunt-meso" v-model="meso" label="번 메소" class="meso" @input="failure = ''" />
+    </section>
+
+    <section class="drops">
       <label v-for="d in HUNT_DROPS" :key="d.key" :for="`hunt-${d.key}`" class="drop">
-        <span class="label"><i :style="{ background: d.color }" />{{ d.short }}</span>
-        <input :id="`hunt-${d.key}`" v-model.number="form[d.key]" type="number" min="0" inputmode="numeric" class="field-input" placeholder="0" :title="d.label" @input="failure = ''">
+        <span class="drop-h">
+          <img v-if="d.key === 'fragments'" :src="FRAGMENT_ICON" alt="">
+          {{ d.label }}
+          <small v-if="d.key === 'fragments'" class="worth" :class="{ off: !fragWorth }">≈ {{ fragWorth ? formatKoreanNumber(fragWorth) : '-' }}</small>
+        </span>
+        <span class="drop-in">
+          <input :id="`hunt-${d.key}`" v-model.number="form[d.key]" type="number" min="0" inputmode="numeric" class="field-input" placeholder="0" @input="failure = ''">
+          <em>개</em>
+        </span>
       </label>
-    </div>
-    <p class="hint" :class="{ show: failure || fragWorth, note: !failure }" role="alert">{{ failure || (fragWorth ? `조각 ${num(form.fragments).toLocaleString('ko-KR')}개 ≈ ${formatKoreanNumber(fragWorth)}` : ' ') }}</p>
-    <div class="bottom">
-      <label for="hunt-memo" class="sr-only">메모</label>
-      <input id="hunt-memo" v-model="form.memo" class="field-input" maxlength="200" placeholder="메모 · 사냥터 등 (선택)">
+    </section>
+
+    <!-- 늘 자리를 잡아 두어 오류가 떠도 버튼이 밀리지 않는다 -->
+    <p class="fail" :class="{ show: failure }" role="alert">{{ failure || ' ' }}</p>
+    <div class="foot">
       <button type="button" class="btn ghost compact" @click="emit('cancel')">취소</button>
       <button class="btn compact" :disabled="busy">{{ entry ? '고치기' : '기록하기' }}</button>
     </div>
@@ -77,78 +93,122 @@ async function submit() {
 <style scoped>
 .form {
   display: grid;
+  gap: 18px;
+}
+.sec {
+  display: grid;
   gap: 8px;
-  padding: 12px;
-  background: var(--bar);
-  border: 1px solid var(--api);
-  border-radius: 10px;
-  animation: rise-in 0.3s var(--ease-out);
 }
-.form :deep(.field-input) {
-  min-height: 36px;
+.sec-h {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  color: var(--sub);
+  font-size: 13px;
+  font-weight: 600;
 }
-.form :deep(.meso-input .hint) {
-  min-height: 0;
+.sec-h small {
+  margin-left: 4px;
+  color: var(--faint);
+  font-size: 12px;
+  font-weight: 500;
 }
-.label small {
-  color: var(--tip-line);
-  font-size: 11px;
+.per-hour {
+  color: var(--gold);
+  font-family: var(--f-title);
+  font-size: 14px;
 }
+.off {
+  visibility: hidden;
+}
+/* 소재비 1~10개를 한 줄 세그먼트로 */
 .sojaebi {
   display: grid;
   grid-template-columns: repeat(10, minmax(0, 1fr));
-  gap: 4px;
+  gap: 2px;
+  padding: 3px;
+  background: var(--sunk);
+  border: 1px solid var(--panel-line);
+  border-radius: 10px;
 }
 .count {
   height: 34px;
   padding: 0;
-  background: var(--panel);
-  border: 1px solid var(--panel-line);
-  border-radius: 6px;
+  background: none;
+  border: 0;
+  border-radius: 7px;
   color: var(--sub);
   font-family: var(--f-title);
   font-size: 15px;
   cursor: pointer;
-  transition: background var(--fast) ease, border-color var(--fast) ease, color var(--fast) ease, transform var(--fast) var(--ease-spring);
+  transition: background var(--fast) ease, color var(--fast) ease;
 }
 .count:hover {
-  border-color: var(--api);
   color: var(--text);
 }
-.count:active {
-  transform: scale(0.92);
-}
 .count.on {
-  background: var(--api);
-  border-color: var(--api);
-  color: var(--bar);
+  background: var(--gold);
+  color: var(--on-gold);
 }
-.field,
+.meso :deep(.field-input) {
+  min-height: 44px;
+  font-family: var(--f-title);
+  font-size: 18px;
+}
+.drops {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+}
 .drop {
   display: grid;
-  gap: 3px;
+  align-content: start;
+  gap: 6px;
   min-width: 0;
 }
-.label {
+.drop-h {
   display: flex;
   align-items: center;
   gap: 5px;
+  height: 18px;
   color: var(--sub);
   font-size: 13px;
-  white-space: nowrap;
+  font-weight: 600;
 }
-.label i {
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
-  transform: rotate(45deg);
+.drop-h img {
+  width: 16px;
+  height: 16px;
 }
-.per-hour.off {
-  visibility: hidden;
+.drop-in {
+  position: relative;
+  display: block;
 }
-.hint {
+.drop-in .field-input {
+  min-height: 40px;
+  padding-right: 32px;
+  font-family: var(--f-title);
+  font-size: 16px;
+  text-align: right;
+}
+.drop-in em {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  translate: 0 -50%;
+  color: var(--faint);
+  font-size: 13px;
+  font-style: normal;
+  pointer-events: none;
+}
+.worth {
+  margin-left: auto;
+  color: var(--gold);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.fail {
   height: 18px;
-  margin: 0;
+  margin: -8px 0 -8px;
   overflow: hidden;
   color: var(--loss);
   font-size: 12.5px;
@@ -157,57 +217,17 @@ async function submit() {
   text-overflow: ellipsis;
   opacity: 0;
 }
-.hint.show {
+.fail.show {
   opacity: 1;
 }
-.hint.note {
-  color: var(--sub);
-}
-.per-hour {
-  margin-left: auto;
-  color: var(--api);
-  font-family: var(--f-title);
-  font-size: 13px;
-  font-weight: 400;
-}
-.amounts {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
-  align-items: start;
-  gap: 8px;
-}
-.drop input {
-  text-align: right;
-}
-.bottom {
+.foot {
   display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.bottom .field-input {
-  flex: 1;
+  justify-content: flex-end;
+  gap: 8px;
 }
 @media (max-width: 480px) {
   .sojaebi {
     grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-  .count {
-    height: 36px;
-  }
-  .amounts {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-  .amounts > :first-child {
-    grid-column: 1 / -1;
-  }
-  .bottom {
-    flex-wrap: wrap;
-  }
-  .bottom .field-input {
-    flex-basis: 100%;
-  }
-  .bottom .btn {
-    flex: 1;
   }
 }
 </style>

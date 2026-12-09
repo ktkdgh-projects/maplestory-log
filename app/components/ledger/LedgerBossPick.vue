@@ -13,7 +13,7 @@ function onCard(event: MouseEvent) {
 </script>
 
 <template>
-  <div class="card" :class="{ picked: pick, locked }" :style="pick ? { '--diff': DIFFICULTY_COLORS[pick.difficulty as BossDifficulty] } : undefined" :title="pick ? '빈 곳을 누르면 빠져요' : undefined" @click="onCard">
+  <div class="card" :class="{ picked: pick, locked }" :style="pick ? { '--diff': 'var(--gold)' } : undefined" :title="pick ? '빈 곳을 누르면 빠져요' : undefined" @click="onCard">
     <LedgerBossEmblem :boss-id="boss.id" :size="44" />
     <div class="body">
       <span class="name ellipsis" :title="boss.name">{{ boss.name }}</span>
@@ -24,7 +24,7 @@ function onCard(event: MouseEvent) {
           type="button"
           class="diff"
           :class="{ on: pick?.difficulty === diff }"
-          :style="{ '--tone': DIFFICULTY_COLORS[diff as BossDifficulty] }"
+          :style="{ '--tone': 'var(--gold)' }"
           :title="`${DIFFICULTY_LABELS[diff as BossDifficulty]} ${boss.name} · ${formatKoreanNumber(crystalPrice(boss.id, diff, 1) ?? 0)} 메소`"
           :disabled="locked"
           :aria-pressed="pick?.difficulty === diff"
@@ -60,13 +60,11 @@ function onCard(event: MouseEvent) {
   transition: border-color var(--fast) ease, background var(--fast) ease, opacity var(--fast) ease, transform var(--fast) var(--ease-out);
 }
 .card:not(.locked):hover {
-  transform: translateY(-1px);
   border-color: var(--tip-line);
 }
 .card.picked {
-  background: linear-gradient(90deg, color-mix(in srgb, var(--diff) 16%, var(--panel)), var(--panel) 70%);
+  background: var(--win);
   border-color: var(--diff);
-  box-shadow: 0 0 10px color-mix(in srgb, var(--diff) 25%, transparent);
 }
 .card.picked {
   cursor: pointer;

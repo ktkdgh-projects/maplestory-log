@@ -56,7 +56,7 @@ const emit = defineEmits<{
     <td class="num" :class="profitTone(itemProfit(row))">{{ itemProfit(row) === null ? '-' : formatEok(itemProfit(row)!) }}</td>
     <td class="center">
       <button type="button" class="exclude row-exclude" :class="{ on: row.excluded }" :aria-pressed="row.excluded" :title="row.excluded ? '누르면 합계·손익·가계부에 다시 넣어요' : '누르면 이 장비를 합계·손익·가계부에서 빼요'" @click="emit('toggleExcluded')">
-        {{ row.excluded ? '제외' : '포함' }}
+        <i class="box" aria-hidden="true" /><span class="sr-only">{{ row.excluded ? '제외' : '포함' }}</span>
       </button>
     </td>
     <td class="center"><button type="button" class="icon-btn" :aria-label="`${row.name} 지우기`" :disabled="busy" @click="emit('remove')">×</button></td>
@@ -67,7 +67,7 @@ const emit = defineEmits<{
 td {
   height: 38px;
   padding: 0 10px;
-  border-top: 1px solid color-mix(in srgb, var(--panel-line) 60%, transparent);
+  border-top: 1px solid var(--panel-line);
   white-space: nowrap;
   vertical-align: middle;
 }
@@ -118,46 +118,63 @@ td.cell {
 .fee {
   min-width: 44px;
   padding: 2px 8px;
-  background: var(--bar);
-  border: 1px solid var(--panel-line);
-  border-radius: 999px;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 6px;
   color: var(--sub);
-  font-family: var(--f-title);
-  font-size: 13px;
+  font: 600 13px var(--f-body);
   cursor: pointer;
   transition: background var(--fast) ease, border-color var(--fast) ease, color var(--fast) ease;
 }
 .fee:hover:not(:disabled) {
-  border-color: var(--gold);
+  border-color: var(--panel-line);
+  color: var(--text);
 }
 .fee.mvp {
-  background: color-mix(in srgb, var(--gold) 15%, transparent);
-  border-color: var(--gold);
   color: var(--gold);
 }
 /* 아직 안 판 줄은 수수료가 의미 없어 흐리게만 둔다 */
 .fee.idle {
   opacity: 0.45;
 }
+/* 합계에 넣는지: 알약 대신 체크 칸 */
 .exclude {
-  min-height: 30px;
-  padding: 2px 12px;
-  background: color-mix(in srgb, var(--gain) 12%, transparent);
-  border: 1px solid var(--gain);
-  border-radius: 999px;
-  color: var(--gain);
-  font-size: 12px;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 6px;
   cursor: pointer;
-  transition: background var(--fast) ease, border-color var(--fast) ease, color var(--fast) ease;
 }
-.row-exclude {
-  min-height: 0;
-  padding: 2px 10px;
+.box {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  background: var(--gold);
+  border: 1.5px solid var(--gold);
+  border-radius: 4px;
+  transition: background var(--fast) ease, border-color var(--fast) ease;
 }
-.exclude.on {
-  background: var(--bar);
-  border-color: var(--panel-line);
-  color: var(--sub);
+.box::after {
+  content: "";
+  width: 8px;
+  height: 4px;
+  margin-top: -2px;
+  border: 2px solid var(--on-gold);
+  border-top: 0;
+  border-right: 0;
+  transform: rotate(-45deg);
+}
+.exclude.on .box {
+  background: none;
+  border-color: var(--tip-line);
+}
+.exclude.on .box::after {
+  display: none;
 }
 .icon-btn {
   width: 26px;
@@ -198,7 +215,7 @@ td.cell {
     position: sticky;
     left: 0;
     z-index: 2;
-    background: var(--win);
+    background: var(--page);
     box-shadow: 1px 0 0 var(--panel-line);
   }
   .name-text {

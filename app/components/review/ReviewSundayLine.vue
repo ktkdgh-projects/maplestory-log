@@ -45,14 +45,14 @@ const what = computed(() => [
   justify-content: space-between;
   gap: 10px;
   min-height: 44px;
-  padding: 6px 10px;
-  background: color-mix(in srgb, var(--tint) 3%, transparent);
-  border-radius: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--panel-line);
   color: var(--text);
   text-decoration: none;
 }
-a.line:hover {
-  background: color-mix(in srgb, var(--tint) 6%, transparent);
+a.line:hover b {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .who {
   display: grid;
@@ -64,8 +64,7 @@ a.line:hover {
 }
 b {
   font-family: var(--f-title);
-  font-size: 17px;
-  font-weight: 400;
+  font-size: 15px;
 }
 .gain {
   color: var(--gain);

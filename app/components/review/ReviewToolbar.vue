@@ -69,11 +69,8 @@ const sundayDays = computed(() => props.sundays.flatMap((n) => {
 .week {
   display: flex;
   align-items: stretch;
-  height: 44px;
+  height: 46px;
   overflow: visible;
-  background: var(--panel);
-  border: 1px solid var(--panel-line);
-  border-radius: 10px;
 }
 .nav {
   width: 28px;
@@ -84,7 +81,7 @@ const sundayDays = computed(() => props.sundays.flatMap((n) => {
   cursor: pointer;
 }
 .nav:hover:not(:disabled) {
-  color: var(--gold);
+  color: var(--text);
 }
 .nav:disabled {
   opacity: 0.3;
@@ -94,11 +91,10 @@ const sundayDays = computed(() => props.sundays.flatMap((n) => {
   display: grid;
   place-items: center;
   min-width: 44px;
-  padding: 0 4px;
-  border-right: 1px solid var(--panel-line);
-  color: var(--gold);
+  padding: 0 8px 0 4px;
+  color: var(--text);
   font-family: var(--f-title);
-  font-size: 15px;
+  font-size: 14px;
   white-space: nowrap;
 }
 .days {
@@ -114,7 +110,7 @@ const sundayDays = computed(() => props.sundays.flatMap((n) => {
   padding: 0;
   background: none;
   border: 0;
-  border-right: 1px solid color-mix(in srgb, var(--panel-line) 60%, transparent);
+  border-radius: 9px;
   color: var(--sub);
   font: inherit;
   line-height: 1.1;
@@ -125,17 +121,16 @@ const sundayDays = computed(() => props.sundays.flatMap((n) => {
   font-size: 10.5px;
 }
 .day.weekend small {
-  color: var(--api);
+  color: var(--faint);
 }
 .day.today small {
-  color: var(--gold);
+  color: var(--text);
   font-weight: 700;
 }
 .day b {
   color: var(--text);
   font-family: var(--f-title);
-  font-size: 16px;
-  font-weight: 400;
+  font-size: 15px;
 }
 .day i {
   width: 4px;
@@ -153,25 +148,19 @@ const sundayDays = computed(() => props.sundays.flatMap((n) => {
   left: 6px;
   right: 6px;
   height: 2px;
-  background: var(--gain);
+  background: var(--gold);
   border-radius: 0 0 2px 2px;
-  box-shadow: 0 0 6px var(--gain);
 }
 .day.inrange {
-  background: color-mix(in srgb, var(--gold) 7%, transparent);
+  background: var(--win);
+  border-radius: 0;
 }
 .day:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--tint) 5%, transparent);
+  background: var(--win);
 }
 .day[aria-pressed="true"] {
-  background: var(--gold);
-}
-.day[aria-pressed="true"] small,
-.day[aria-pressed="true"] b {
-  color: var(--on-gold);
-}
-.day[aria-pressed="true"] i {
-  background: var(--on-gold);
+  background: var(--win);
+  box-shadow: inset 0 0 0 1px var(--tip-line);
 }
 .day:disabled {
   cursor: default;
@@ -181,37 +170,37 @@ const sundayDays = computed(() => props.sundays.flatMap((n) => {
   opacity: 0.3;
 }
 .other {
-  border-left: 1px solid var(--panel-line);
+  margin-left: 4px;
 }
 .other :deep(.trigger) {
   height: 100%;
-  border-radius: 0 9px 9px 0;
+  border-radius: 9px;
 }
 .seg {
   display: inline-flex;
+  gap: 2px;
   margin-left: auto;
+  padding: 2px;
   overflow: hidden;
-  background: var(--panel);
+  background: var(--sunk);
   border: 1px solid var(--panel-line);
-  border-radius: 8px;
+  border-radius: 9px;
 }
 .seg button {
-  padding: 8px 12px;
+  padding: 5px 14px;
   background: none;
   border: 0;
-  border-right: 1px solid var(--panel-line);
+  border-radius: 7px;
   color: var(--sub);
   font: inherit;
   font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
 }
-.seg button:last-child {
-  border-right: 0;
-}
 .seg button[aria-pressed="true"] {
-  background: var(--gold);
-  color: var(--on-gold);
-  font-weight: 700;
+  background: var(--win);
+  box-shadow: 0 0 0 1px var(--panel-line);
+  color: var(--text);
 }
 .seg button:disabled {
   opacity: 0.35;

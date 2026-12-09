@@ -110,7 +110,7 @@ function valueOf(p: ArtifactPick): { text: string, sub?: string, muted?: boolean
   cursor: pointer;
 }
 .link:hover {
-  color: var(--api);
+  color: var(--text);
 }
 .side {
   display: grid;
@@ -121,10 +121,8 @@ function valueOf(p: ArtifactPick): { text: string, sub?: string, muted?: boolean
 .side > section {
   display: grid;
   gap: 8px;
-  padding: 12px;
-  background: var(--panel);
-  border: 1px solid var(--panel-line);
-  border-radius: 12px;
+  padding: 0 0 14px;
+  border-bottom: 1px solid var(--panel-line);
 }
 .basis-head {
   display: flex;
@@ -133,66 +131,62 @@ function valueOf(p: ArtifactPick): { text: string, sub?: string, muted?: boolean
   gap: 8px;
 }
 .basis-head b {
-  color: var(--calc);
+  color: var(--text);
   font: 16px var(--f-title);
 }
 .chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 4px 4px;
 }
 .chip {
-  padding: 1px 9px;
-  background: var(--bar);
-  border: 1px solid var(--panel-line);
-  border-radius: 999px;
+  padding: 0;
   color: var(--sub);
-  font-size: 12px;
+  font-size: 12.5px;
 }
-.chip.hi {
-  border-color: var(--gold);
+.chip + .chip::before {
+  content: "/";
+  margin-right: 4px;
+  color: var(--faint);
+}
+.chip.hi,
+.chip.on {
   color: var(--gold);
 }
-.chip.on {
-  border-color: var(--gain);
-  color: var(--gain);
-}
 .chip.mine {
-  border-style: dashed;
   color: var(--text);
+  text-decoration: underline dotted;
 }
 .opts-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 10px;
-  padding-top: 8px;
-  border-top: 1px solid var(--panel-line);
+  padding-top: 4px;
   font-size: 12.5px;
 }
 .mini-seg {
   display: inline-flex;
-  overflow: hidden;
-  background: var(--bar);
+  gap: 2px;
+  padding: 2px;
+  background: var(--sunk);
   border: 1px solid var(--panel-line);
-  border-radius: 7px;
+  border-radius: 8px;
 }
 .mini-seg button {
   padding: 3px 10px;
   background: none;
   border: 0;
-  border-right: 1px solid var(--panel-line);
+  border-radius: 6px;
   color: var(--sub);
   font: inherit;
   font-size: 12.5px;
   cursor: pointer;
 }
-.mini-seg button:last-child {
-  border-right: 0;
-}
 .mini-seg button[aria-pressed="true"] {
-  background: var(--api);
-  color: var(--bar);
+  background: var(--win);
+  box-shadow: 0 0 0 1px var(--tip-line);
+  color: var(--text);
   font-weight: 700;
 }
 .check {
@@ -204,7 +198,7 @@ function valueOf(p: ArtifactPick): { text: string, sub?: string, muted?: boolean
   cursor: pointer;
 }
 .check input {
-  accent-color: var(--api);
+  accent-color: var(--gold);
 }
 .effects {
   align-content: start;
@@ -212,6 +206,7 @@ function valueOf(p: ArtifactPick): { text: string, sub?: string, muted?: boolean
   min-height: 0;
   overflow-y: auto;
   scrollbar-width: thin;
+  padding-right: 10px;
 }
 .cap {
   margin-top: 6px;
@@ -237,7 +232,7 @@ function valueOf(p: ArtifactPick): { text: string, sub?: string, muted?: boolean
   opacity: 0.45;
 }
 .rank {
-  color: var(--gold);
+  color: var(--faint);
   font: 13px var(--f-title);
   text-align: center;
 }
@@ -252,18 +247,15 @@ function valueOf(p: ArtifactPick): { text: string, sub?: string, muted?: boolean
 }
 .lv i {
   flex: 1;
-  height: 9px;
-  background: var(--bar);
-  border: 1px solid var(--panel-line);
+  height: 8px;
+  background: var(--sunk);
   border-radius: 2px;
 }
 .lv i.on {
-  background: var(--c);
-  border-color: var(--c);
+  background: var(--sub);
 }
 .lv i.up {
-  background: color-mix(in srgb, var(--gold) 35%, transparent);
-  border: 1px dashed var(--gold);
+  background: var(--gold);
 }
 .val {
   display: grid;
@@ -277,7 +269,7 @@ function valueOf(p: ArtifactPick): { text: string, sub?: string, muted?: boolean
   white-space: nowrap;
 }
 .val small {
-  color: var(--calc);
+  color: var(--faint);
   font-size: 10.5px;
 }
 .ef-skeleton {

@@ -138,13 +138,13 @@ async function logout() {
   top: 0;
   z-index: 10;
   /* 뒤 흐림(backdrop-filter)은 화면이 바뀔 때마다 다시 계산돼 무거워서, 거의 불투명한 색으로 대신한다 */
-  background: linear-gradient(90deg, color-mix(in srgb, var(--sunk) 97%, transparent), color-mix(in srgb, var(--title) 97%, transparent));
+  background: var(--page);
   border-bottom: 1px solid var(--win-line);
 }
 .bar {
   display: flex;
   align-items: center;
-  gap: 28px;
+  gap: 32px;
   max-width: var(--page-width);
   height: 56px;
   margin: 0 auto;
@@ -154,15 +154,15 @@ async function logout() {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: linear-gradient(90deg, var(--gold-warm), var(--gold));
-  background-clip: text;
-  color: transparent;
-  font-family: var(--f-title);
-  font-size: 23px;
+  color: var(--text);
+  font-family: var(--f-logo);
+  font-size: 21px;
   text-decoration: none;
   white-space: nowrap;
 }
 .logo img {
+  width: 22px;
+  height: 22px;
   transform-origin: 50% 90%;
   transition: transform var(--normal) var(--ease-spring);
   animation: sway 1.6s ease-in-out 1;
@@ -187,10 +187,10 @@ async function logout() {
   display: flex;
   align-items: center;
   gap: 5px;
-  padding: 0 14px;
+  padding: 0 12px;
   color: var(--sub);
   font-family: var(--f-title);
-  font-size: 18px;
+  font-size: 15px;
   text-decoration: none;
   transition: color var(--fast) ease;
 }
@@ -235,10 +235,8 @@ async function logout() {
   right: 12px;
   bottom: -1px;
   left: 12px;
-  height: 3px;
+  height: 2px;
   background: var(--gold);
-  border-radius: 3px 3px 0 0;
-  box-shadow: 0 0 10px color-mix(in srgb, var(--gold) 60%, transparent);
 }
 /* 썬데이 등: 발표 전엔 꺼진 회색, 발표되면 금색으로 켜지고 안 봤으면 깜빡인다 */
 .lamp {
@@ -310,10 +308,10 @@ async function logout() {
   gap: 2px;
   min-width: 200px;
   padding: 6px;
-  background: color-mix(in srgb, var(--sunk) 98%, transparent);
-  border: 1px solid var(--tip-line);
+  background: var(--win);
+  border: 1px solid var(--panel-line);
   border-radius: 10px;
-  box-shadow: 0 14px 30px rgb(0 0 0 / 0.5);
+  box-shadow: 0 12px 28px rgb(0 0 0 / 0.22);
 }
 .drop {
   opacity: 0;
@@ -359,7 +357,8 @@ async function logout() {
   background: var(--panel);
 }
 .drop-item.router-link-exact-active {
-  color: var(--gold);
+  color: var(--text);
+  font-weight: 700;
 }
 .right {
   display: flex;
@@ -381,19 +380,18 @@ async function logout() {
   gap: 6px;
   height: 36px;
   padding: 0 14px 0 11px;
-  background: color-mix(in srgb, var(--gold) 10%, transparent);
-  border: 1px solid var(--gold);
-  border-radius: 999px;
-  color: var(--gold);
+  background: var(--gold);
+  border: 0;
+  border-radius: 8px;
+  color: var(--on-gold);
   font-family: var(--f-title);
-  font-size: 15px;
+  font-size: 14px;
   white-space: nowrap;
   text-decoration: none;
   transition: background var(--fast) ease, box-shadow var(--fast) ease;
 }
 .key-btn:hover {
-  background: color-mix(in srgb, var(--gold) 20%, transparent);
-  box-shadow: 0 0 12px color-mix(in srgb, var(--gold) 30%, transparent);
+  filter: brightness(1.08);
 }
 .me {
   display: flex;
@@ -401,8 +399,8 @@ async function logout() {
   gap: 8px;
   height: 36px;
   padding: 0 10px 0 3px;
-  background: color-mix(in srgb, var(--tint) 4%, transparent);
-  border: 1px solid var(--panel-line);
+  background: none;
+  border: 1px solid transparent;
   border-radius: 999px;
   color: var(--text);
   font: inherit;
@@ -446,13 +444,12 @@ async function logout() {
   font-size: 11px;
 }
 .subbar {
-  background: color-mix(in srgb, var(--panel) 85%, transparent);
-  border-top: 1px solid var(--panel-line);
+  background: var(--page);
 }
 .sub-in {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 22px;
   max-width: var(--page-width);
   height: 40px;
   margin: 0 auto;
@@ -461,6 +458,7 @@ async function logout() {
   scrollbar-width: none;
 }
 .crumb {
+  display: none;
   margin-right: 10px;
   color: var(--sub);
   font-family: var(--f-title);
@@ -468,10 +466,12 @@ async function logout() {
   white-space: nowrap;
 }
 .sub-link {
-  padding: 4px 12px;
-  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  align-self: stretch;
   color: var(--sub);
   font-size: 14px;
+  font-weight: 600;
   white-space: nowrap;
   text-decoration: none;
   transition: color var(--fast) ease, background var(--fast) ease;
@@ -480,9 +480,8 @@ async function logout() {
   color: var(--text);
 }
 .sub-link.on {
-  background: color-mix(in srgb, var(--gold) 14%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 40%, transparent);
-  color: var(--gold);
+  box-shadow: inset 0 -2px 0 var(--text);
+  color: var(--text);
 }
 @media (max-width: 860px) {
   .me-name {

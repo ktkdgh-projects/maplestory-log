@@ -106,12 +106,7 @@ const showAll = ref(false)
 
 <style scoped>
 .row {
-  background: var(--panel);
-  border: 1px solid var(--panel-line);
-  border-radius: 12px;
-}
-.row.open {
-  border-color: var(--tip-line);
+  border-bottom: 1px solid var(--panel-line);
 }
 /* 칸 너비를 고정해 장비끼리 위아래로 줄이 맞는다 */
 .head {
@@ -120,7 +115,7 @@ const showAll = ref(false)
   align-items: center;
   gap: 12px;
   width: 100%;
-  padding: 10px 14px;
+  padding: 14px 0;
   background: none;
   border: 0;
   color: var(--text);
@@ -133,7 +128,7 @@ const showAll = ref(false)
   font-size: 12px;
 }
 .open .caret {
-  color: var(--gold);
+  color: var(--text);
 }
 .icon {
   width: 34px;
@@ -148,11 +143,8 @@ const showAll = ref(false)
 }
 /* 썬데이·평소처럼 조건이 달라 나눈 장비의 조건 이름 */
 .cond {
-  margin-left: 6px;
-  padding: 0 6px;
-  border: 1px solid color-mix(in srgb, var(--gain) 50%, transparent);
-  border-radius: 4px;
-  color: var(--gain);
+  margin-left: 8px;
+  color: var(--sub);
   font-family: var(--f-body);
   font-size: 11px;
   vertical-align: 2px;
@@ -160,8 +152,7 @@ const showAll = ref(false)
 .nm b {
   overflow: hidden;
   font-family: var(--f-title);
-  font-size: 16px;
-  font-weight: 400;
+  font-size: 15px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -172,12 +163,11 @@ const showAll = ref(false)
 .owner {
   margin-right: 6px;
   padding: 0 6px;
-  background: color-mix(in srgb, var(--gold) 12%, transparent);
-  border-radius: 4px;
-  color: var(--gold);
+  color: var(--text);
+  font-weight: 700;
 }
 .star {
-  color: var(--gold);
+  color: var(--grade-unique);
 }
 .cell {
   display: grid;
@@ -191,8 +181,7 @@ const showAll = ref(false)
   font-family: var(--f-title);
   font-size: 17px;
   font-variant-numeric: tabular-nums;
-  font-weight: 400;
-}
+  }
 .cell b.gain {
   color: var(--gain);
 }
@@ -202,9 +191,9 @@ const showAll = ref(false)
 .src {
   margin-left: 4px;
   padding: 0 4px;
-  background: color-mix(in srgb, var(--gold) 18%, transparent);
+  border: 1px solid var(--panel-line);
   border-radius: 4px;
-  color: var(--gold);
+  color: var(--sub);
   font-size: 10px;
   font-weight: 800;
 }
@@ -233,8 +222,7 @@ const showAll = ref(false)
 .body {
   display: grid;
   gap: 14px;
-  padding: 14px 16px 16px 58px;
-  border-top: 1px dashed var(--panel-line);
+  padding: 4px 0 20px 58px;
 }
 .body-skeleton {
   height: 220px;
@@ -259,21 +247,22 @@ const showAll = ref(false)
   cursor: pointer;
 }
 .levels button:hover {
-  border-color: var(--gold);
-  color: var(--gold);
+  border-color: var(--tip-line);
+  color: var(--text);
+}
+.nums div:first-child {
+  padding-left: 0;
+  border-left: 0;
 }
 .nums {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
 }
 .nums div {
   display: grid;
   gap: 1px;
-  padding: 9px 12px;
-  background: color-mix(in srgb, var(--tint) 2%, transparent);
-  border: 1px solid var(--panel-line);
-  border-radius: 10px;
+  padding: 0 18px;
+  border-left: 1px solid var(--panel-line);
   color: var(--sub);
   font-size: 12px;
 }
@@ -282,7 +271,7 @@ const showAll = ref(false)
   font-family: var(--f-title);
   font-size: 21px;
   font-variant-numeric: tabular-nums;
-  font-weight: 400;
+  letter-spacing: -0.02em;
 }
 .nums small {
   color: var(--sub);
@@ -297,10 +286,6 @@ const showAll = ref(false)
 .why {
   display: grid;
   gap: 6px;
-  padding: 10px 12px;
-  background: color-mix(in srgb, var(--tint) 2%, transparent);
-  border: 1px dashed var(--panel-line);
-  border-radius: 10px;
   color: var(--sub);
   font-size: 13px;
 }
@@ -310,23 +295,21 @@ const showAll = ref(false)
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  align-items: center;
+  gap: 8px 20px;
 }
 .act {
-  padding: 5px 12px;
-  border: 1px solid var(--panel-line);
-  border-radius: 8px;
+  padding: 2px 0;
   color: var(--sub);
-  font-size: 12.5px;
+  font-size: 13px;
+  font-weight: 600;
   text-decoration: none;
 }
 .act:hover {
-  border-color: var(--tip-line);
   color: var(--text);
 }
 .act.calc {
-  border-color: color-mix(in srgb, var(--calc) 55%, transparent);
-  color: var(--calc);
+  color: var(--gold);
 }
 @media (max-width: 760px) {
   .head {
@@ -342,6 +325,18 @@ const showAll = ref(false)
   .nums,
   .two {
     grid-template-columns: 1fr;
+  }
+  .nums {
+    gap: 10px;
+  }
+  .nums div {
+    padding: 10px 0 0;
+    border-top: 1px solid var(--panel-line);
+    border-left: 0;
+  }
+  .nums div:first-child {
+    padding-top: 0;
+    border-top: 0;
   }
 }
 @media (max-width: 520px) {

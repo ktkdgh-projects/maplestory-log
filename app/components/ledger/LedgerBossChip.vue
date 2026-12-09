@@ -1,83 +1,91 @@
 <script setup lang="ts">
 import type { BossClear, BossPick } from '#shared/types'
-import { crystalPrice, type BossDifficulty } from '#shared/data/bosses'
+import { DIFFICULTY_LABELS, crystalPrice, findBoss, type BossDifficulty } from '#shared/data/bosses'
 
-defineProps<{ pick: BossPick & { boss: { cycle: 'weekly' | 'monthly' }, clear?: BossClear, takenOn?: string }, busy: boolean }>()
+const props = defineProps<{ pick: BossPick & { boss: { cycle: 'weekly' | 'monthly' }, clear?: BossClear, takenOn?: string }, busy: boolean, big?: boolean }>()
 const emit = defineEmits<{ toggle: [], loot: [clear: BossClear] }>()
+
+const price = computed(() => crystalPrice(props.pick.bossId, props.pick.difficulty, props.pick.party) ?? 0)
+const name = computed(() => findBoss(props.pick.bossId)?.name ?? props.pick.bossId)
+// 난이도는 짧게: 익스트림 → 익스
+const level = computed(() => (props.pick.difficulty === 'extreme' ? '익스' : DIFFICULTY_LABELS[props.pick.difficulty as BossDifficulty] ?? ''))
+const label = computed(() => bossLabel(props.pick.bossId, props.pick.difficulty))
+const toggleTitle = computed(() => (props.pick.takenOn ? `이번 달은 ${formatDay(props.pick.takenOn)}에 잡았어요 · 그 주에서 풀 수 있어요` : `${label.value} · ${props.pick.party}인 · ${formatKoreanNumber(price.value)}`))
+const loot = computed(() => props.pick.clear?.loot ?? [])
+// 물욕은 잡은 뒤에만 적는다(저장 중인 체크는 아직 기록 id가 없다)
+const lootReady = computed(() => !!props.pick.clear && !props.pick.clear.id.startsWith('pending-'))
+const lootTitle = computed(() => (loot.value.length ? loot.value.map(l => l.item).join(', ') : props.pick.clear ? '이 보스에서 나온 물욕 적기' : '잡은 뒤에 물욕을 적을 수 있어요'))
 </script>
 
 <template>
-  <div class="chip" :class="{ done: pick.clear, taken: pick.takenOn }" :style="{ '--diff': DIFFICULTY_COLORS[pick.difficulty as BossDifficulty] }">
-    <button
-      type="button"
-      class="toggle"
-      :aria-pressed="!!pick.clear"
-      :aria-busy="busy"
-      :disabled="!!pick.takenOn"
-      :title="pick.takenOn ? `이번 달은 ${formatDay(pick.takenOn)}에 잡았어요 · 그 주에서 풀 수 있어요` : `${bossLabel(pick.bossId, pick.difficulty)} · ${pick.party}인 · ${formatKoreanNumber(crystalPrice(pick.bossId, pick.difficulty, pick.party) ?? 0)}`"
-      @click="emit('toggle')"
-    >
+  <div class="cell" :class="{ done: pick.clear, taken: pick.takenOn, big }">
+    <button type="button" class="toggle" :aria-pressed="!!pick.clear" :aria-busy="busy" :disabled="!!pick.takenOn" :title="toggleTitle" @click="emit('toggle')">
+      <span v-if="big" class="cycle">월간</span>
       <span class="mark">
-        <LedgerBossEmblem :boss-id="pick.bossId" :size="30" />
-        <span class="check" aria-hidden="true">{{ pick.clear ? '✓' : '' }}</span>
+        <LedgerBossEmblem :boss-id="pick.bossId" :size="big ? 40 : 28" />
+        <i v-if="pick.clear" class="check" aria-hidden="true">✓</i>
       </span>
-      <span class="name">{{ bossLabel(pick.bossId, pick.difficulty) }}</span>
-      <small v-if="pick.takenOn" class="price">{{ formatDay(pick.takenOn) }} 잡음 · 월간</small>
-      <small v-else class="price">{{ formatShortNumber(crystalPrice(pick.bossId, pick.difficulty, pick.party) ?? 0) }}<template v-if="pick.party > 1"> · {{ pick.party }}인</template><template v-if="pick.boss.cycle === 'monthly'"> · 월간</template></small>
+      <span class="text">
+        <b>{{ name }}</b>
+        <small v-if="pick.takenOn">{{ formatDay(pick.takenOn) }} 잡음</small>
+        <small v-else>{{ level }} · {{ formatShortNumber(price) }}<span v-if="pick.party > 1" class="party">{{ pick.party }}인</span></small>
+      </span>
     </button>
-    <!-- 안 잡은 칸도 자리를 비워 두어야 체크할 때 칸 너비가 바뀌지 않는다 -->
+    <!-- 보스마다 물욕 칸이 붙어 있다. 잡은 뒤에 눌러 적고, 적은 물욕은 아이콘으로 남는다 -->
     <button
       type="button"
       class="loot"
-      :class="{ has: pick.clear?.loot.length, hidden: !pick.clear || pick.clear.id.startsWith('pending-') }"
-      :tabindex="pick.clear ? 0 : -1"
-      :title="pick.clear?.loot.length ? pick.clear.loot.map(l => l.item).join(', ') : '물욕템 기록'"
-      :aria-label="`${bossLabel(pick.bossId, pick.difficulty)} 물욕템 기록`"
+      :class="{ has: loot.length }"
+      :disabled="!lootReady"
+      :title="lootTitle"
+      :aria-label="`${label} 물욕템 기록`"
       @click="pick.clear && emit('loot', pick.clear)"
     >
-      <template v-if="pick.clear?.loot.length">
-        <LedgerLootIcon :item="pick.clear.loot[0]!.item" :size="20" />
-        <template v-if="pick.clear.loot.length > 1">+{{ pick.clear.loot.length - 1 }}</template>
-      </template>
-      <template v-else>+<span class="loot-word">물욕</span></template>
+      <!-- 보스 아래 띠: 적은 물욕 아이콘을 옆으로 늘어놓고 끝에 + 를 둔다. 여러 개 먹어도 띠 안에서만 늘어난다 -->
+      <LedgerLootIcon v-for="(l, i) in loot.slice(0, 4)" :key="i" :item="l.item" :size="16" />
+      <small v-if="loot.length > 4" class="more">+{{ loot.length - 4 }}</small>
+      <span class="plus">{{ !loot.length && lootReady ? '+ 물욕' : '+' }}</span>
     </button>
   </div>
 </template>
 
 <style scoped>
-.chip {
+/* 칸 하나 = 위 보스 누르는 자리 + 아래 물욕 띠. 테두리는 칸 전체에 */
+.cell {
   display: flex;
-  align-items: stretch;
-  min-width: 112px;
+  flex-direction: column;
+  min-width: 0;
+  height: 70px;
   overflow: hidden;
-  background: var(--bar);
-  border: 1px solid var(--panel-line);
-  border-left: 3px solid var(--diff);
-  border-radius: 8px;
-  color: var(--sub);
-  transition: transform var(--fast) var(--ease-spring), background var(--fast) ease, border-color var(--fast) ease, color var(--fast) ease;
+  border: 1px dashed var(--tip-line);
+  border-radius: 10px;
+  color: var(--faint);
+  transition: background var(--fast) ease, border-color var(--fast) ease, color var(--fast) ease;
 }
-.chip:hover {
-  transform: translateY(-2px);
-  border-color: var(--tip-line);
-  border-left-color: var(--diff);
+.cell:hover:not(.taken) {
+  border-color: var(--sub);
 }
-/* 잡은 칩은 바탕을 채우고 체크를 크게 해서 안 잡은 칩과 한눈에 갈린다 */
-.chip.done {
-  background: color-mix(in srgb, var(--diff) 26%, var(--bar));
-  border-color: var(--diff);
+/* 잡은 칸은 강조 색을 옅게 깔고 테두리·체크로 한눈에 갈리게 한다 */
+.cell.done {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--gold) 9%, var(--win)), var(--win));
+  border: 1px solid color-mix(in srgb, var(--gold) 40%, var(--panel-line));
   color: var(--text);
 }
-.chip.done .name {
-  font-weight: 700;
+.cell.done:hover {
+  border-color: var(--gold);
+}
+/* 이번 달 다른 주에 잡은 월간 보스는 이 주엔 누를 수 없다 */
+.cell.taken {
+  border-style: solid;
+  border-color: var(--panel-line);
 }
 .toggle {
-  display: grid;
+  display: flex;
   flex: 1;
-  grid-template-columns: auto 1fr;
   align-items: center;
-  column-gap: 6px;
-  padding: 4px 10px 4px 6px;
+  gap: 7px;
+  min-width: 0;
+  padding: 0 4px 0 7px;
   background: none;
   border: 0;
   color: inherit;
@@ -88,113 +96,159 @@ const emit = defineEmits<{ toggle: [], loot: [clear: BossClear] }>()
 .toggle[aria-busy="true"] {
   cursor: progress;
 }
-/* 이번 달 다른 주에 잡은 월간 보스는 이 주엔 누를 수 없다 */
-.chip.taken {
-  border-style: dashed;
-  border-left-style: solid;
-}
-.chip.taken:hover {
-  transform: none;
-}
 .toggle:disabled {
   cursor: default;
 }
-.loot {
-  padding: 0 8px;
-  background: rgb(0 0 0 / 0.2);
-  border: 0;
-  border-left: 1px solid color-mix(in srgb, var(--diff) 40%, transparent);
-  color: var(--sub);
-  font-family: var(--f-title);
-  font-size: 12px;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: color var(--fast) ease, background var(--fast) ease;
-}
-.loot:hover {
-  background: rgb(0 0 0 / 0.35);
-  color: var(--text);
-}
-.loot.has {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  color: var(--gold);
-}
-.loot.hidden {
-  visibility: hidden;
-}
 .mark {
   position: relative;
-  grid-row: span 2;
-}
-.chip:not(.done) .mark {
-  opacity: 0.55;
-  filter: grayscale(0.6);
+  display: grid;
+  flex: none;
+  transition: opacity var(--fast) ease, filter var(--fast) ease;
 }
 .check {
   position: absolute;
-  right: -5px;
+  right: -4px;
   bottom: -4px;
   display: grid;
   place-items: center;
-  width: 20px;
-  height: 20px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
-  color: var(--bar);
-  font-size: 13px;
-  font-weight: 700;
-}
-.chip.done .check {
-  background: var(--diff);
-  box-shadow: 0 0 0 2px var(--bar);
-  animation: pop 0.3s var(--ease-spring);
+  background: var(--gold);
+  box-shadow: 0 0 0 2px var(--page);
+  color: var(--on-gold);
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 800;
+  animation: pop 0.25s var(--ease-spring);
 }
 @keyframes pop {
   from { transform: scale(0.4); }
 }
-.name {
-  font-family: var(--f-title);
-  font-size: 14px;
-  line-height: 1.2;
+.cell:not(.done) .mark {
+  opacity: 0.4;
+  filter: grayscale(1);
+}
+.text {
+  display: grid;
+  min-width: 0;
+  line-height: 1.25;
+}
+.text b {
+  overflow: hidden;
+  font-size: 13px;
   white-space: nowrap;
+  text-overflow: ellipsis;
 }
-.price {
-  font-size: 11px;
-  line-height: 1.2;
+.text small {
+  overflow: hidden;
+  font-size: 11.5px;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
-.chip.done .price {
+.done .text small {
+  color: color-mix(in srgb, var(--gold) 70%, var(--text));
+}
+/* 파티 인원은 결정석 옆 작은 꼬리표로. 혼자면 안 붙인다 */
+.party {
+  display: inline-block;
+  margin-left: 5px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--text) 9%, transparent);
+  color: var(--sub);
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 15px;
+  vertical-align: 1px;
+}
+.done .party {
+  background: color-mix(in srgb, var(--gold) 18%, transparent);
   color: var(--gold);
 }
-@media (max-width: 700px) {
-  .chip {
-    min-width: 0;
-  }
-  .chip:hover {
-    transform: none;
-  }
-  .toggle {
-    min-width: 0;
-    padding: 4px 6px 4px 5px;
-    column-gap: 5px;
-  }
-  .name,
-  .price {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .name {
-    font-size: 13px;
-  }
-  /* 물욕 칸은 + 만 남겨 보스 이름 자리를 넓힌다 */
-  .loot {
-    min-width: 26px;
-    padding: 0 4px;
-    font-size: 13px;
-  }
-  .loot-word {
-    display: none;
-  }
+.loot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 22px;
+  margin: 0 5px 5px;
+  padding: 0 6px;
+  background: color-mix(in srgb, var(--sunk) 70%, transparent);
+  border: 0;
+  border-radius: 6px;
+  color: var(--faint);
+  font: 600 11.5px/1 var(--f-body);
+  cursor: pointer;
+  transition: background var(--fast) ease, color var(--fast) ease;
+}
+.done .loot {
+  color: var(--sub);
+}
+.loot:hover:not(:disabled) {
+  background: var(--gold);
+  color: var(--on-gold);
+}
+.loot:disabled {
+  color: var(--panel-line);
+  cursor: default;
+}
+.loot.has {
+  background: color-mix(in srgb, var(--gold) 16%, var(--sunk));
+  color: var(--gold);
+}
+.loot.has .plus {
+  margin-left: 2px;
+  font-size: 13px;
+}
+.more {
+  font-size: 10px;
+}
+/* 월간 칸은 두 줄 높이, 물욕 띠는 주간과 같이 아래 */
+.big {
+  height: 148px;
+}
+.big .toggle {
+  position: relative;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px 6px 6px;
+  text-align: center;
+}
+.big .text {
+  justify-items: center;
+  gap: 2px;
+}
+.big .text b {
+  font-size: 14px;
+}
+/* 월간 칸 왼쪽 위 작은 꼬리표 */
+.cycle {
+  position: absolute;
+  top: 7px;
+  left: 8px;
+  color: var(--faint);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.big.done .cycle {
+  color: var(--gold);
+}
+.big .check {
+  width: 18px;
+  height: 18px;
+  font-size: 11px;
+}
+.big.done {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--gold) 16%, var(--win)), var(--win));
+  border-color: color-mix(in srgb, var(--gold) 70%, var(--panel-line));
+}
+.big .loot {
+  height: 26px;
+  font-size: 12px;
 }
 </style>

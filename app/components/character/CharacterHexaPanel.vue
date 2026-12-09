@@ -63,12 +63,13 @@ const totals = computed(() => {
   <div class="hexa">
     <p v-if="!rows.length" class="muted">장착한 헥사 코어가 없어요.</p>
     <template v-else>
-      <CharacterRangeHeader :totals="totals" :spent="spent" hint="손잡이를 끌어 코어마다 구간을 정해요" @reset="ranges = initialRanges()" />
+      <CharacterRangeHeader :totals="totals" :spent="spent" hint="손잡이를 끌어 코어마다 구간을 정해요 · 비용은 나무위키 HEXA 강화표(2026-10-05 기준), 코어 종류는 API 분류로 추정" @reset="ranges = initialRanges()" />
       <ul class="cores stagger">
         <li v-for="{ core, range, cost } in rows" :key="core.name" class="core">
           <div class="core-head">
-            <span class="core-name">{{ core.name }}</span>
-            <small>{{ core.type }} · 현재 Lv.{{ core.level }}</small>
+            <span class="core-name ellipsis" :title="core.name">{{ core.name }}</span>
+            <small>{{ core.type.replace(' 코어', '') }}</small>
+            <span class="lv">Lv.{{ range.from }} → <b>{{ range.to }}</b></span>
           </div>
           <RangeSlider
             v-if="core.level < HEXA_MAX_LEVEL"
@@ -80,7 +81,6 @@ const totals = computed(() => {
             :label="core.name"
           />
           <div class="core-foot">
-            <b>Lv.{{ range.from }} → {{ range.to }}</b>
             <span v-if="cost.erda || cost.fragment" class="cost">에르다 {{ cost.erda }} · 조각 {{ cost.fragment.toLocaleString('ko-KR') }}</span>
             <span v-else-if="core.level >= HEXA_MAX_LEVEL" class="done">만렙</span>
             <span v-else class="muted">구간 없음</span>
@@ -88,55 +88,59 @@ const totals = computed(() => {
         </li>
       </ul>
     </template>
-    <p class="footnote">비용: 나무위키 HEXA 강화표(2026-10-05 기준). 코어 종류 구분은 API 분류로 추정해요.</p>
   </div>
 </template>
 
 <style scoped>
 .hexa {
   display: grid;
-  gap: 10px;
+  gap: 4px;
 }
 .cores {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
-  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .core {
   display: grid;
-  gap: 6px;
-  padding: 8px 12px;
-  background: var(--panel);
-  border: 1px solid var(--panel-line);
-  border-radius: 8px;
+  gap: 8px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--panel-line);
+}
+.core:last-child {
+  border-bottom: 0;
 }
 .core-head {
-  display: grid;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
   min-width: 0;
-  line-height: 1.3;
-  font-size: 14px;
+  font-size: 13.5px;
+}
+.core-name {
+  min-width: 0;
+  font-weight: 700;
 }
 .core-head small {
+  flex: none;
   color: var(--sub);
   font-size: 12px;
 }
+.lv {
+  flex: none;
+  margin-left: auto;
+  color: var(--sub);
+  font-size: 12.5px;
+}
+.lv b {
+  color: var(--text);
+}
 .core-foot {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 4px 8px;
-  font-size: 13px;
-}
-.core-foot b {
-  font-family: var(--f-title);
-  font-size: 15px;
-  font-weight: 400;
-}
-.cost {
-  color: var(--api);
+  justify-content: flex-end;
+  color: var(--sub);
+  font-size: 12.5px;
 }
 .done {
   color: var(--gain);

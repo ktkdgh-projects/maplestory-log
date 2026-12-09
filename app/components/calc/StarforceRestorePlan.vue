@@ -53,60 +53,56 @@ function restoreDetail(r: RestoreOption) {
 <style scoped>
 .restore-plan {
   display: grid;
-  gap: 6px;
+  gap: 10px;
 }
 .restore-plan ul {
-  display: flex;
+  display: inline-flex;
   flex-wrap: wrap;
-  gap: 6px;
+  justify-self: start;
+  gap: 2px;
+  max-width: 100%;
   margin: 0;
-  padding: 0;
+  padding: 3px;
+  background: var(--sunk);
+  border: 1px solid var(--panel-line);
+  border-radius: 9px;
   list-style: none;
 }
 .restore-plan button {
-  min-height: 32px;
+  min-height: 28px;
   padding: 3px 10px;
-  background: color-mix(in srgb, var(--gold) 8%, transparent);
-  border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
-  border-radius: 999px;
+  background: none;
+  border: 0;
+  border-radius: 6px;
   color: var(--sub);
   font: inherit;
   font-size: 12.5px;
+  font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
 }
-.restore-plan button.twelve {
-  background: color-mix(in srgb, var(--api) 8%, transparent);
-  border-color: color-mix(in srgb, var(--api) 45%, transparent);
-}
-.restore-plan button[aria-pressed="true"] {
-  box-shadow: inset 0 0 0 1px var(--gold);
+.restore-plan button:hover {
   color: var(--text);
 }
-.restore-plan button.twelve[aria-pressed="true"] {
-  box-shadow: inset 0 0 0 1px var(--api);
+.restore-plan button[aria-pressed="true"] {
+  background: var(--win);
+  box-shadow: 0 0 0 1px var(--tip-line);
+  color: var(--text);
 }
 .restore-plan b {
-  color: var(--gold);
   font-weight: 700;
 }
-.restore-plan .twelve b {
-  color: var(--api);
-}
-/* 고른 칩의 성급별 비용. 높이를 잡아 둬서 다른 칩을 눌러도 아래가 들썩이지 않는다 */
+/* 고른 칸의 성급별 비용. 높이를 잡아 둬서 다른 칸을 눌러도 아래가 들썩이지 않는다 */
 .restore-detail {
   display: grid;
   align-content: start;
-  height: 74px;
+  height: 70px;
   margin: 0;
-  padding: 6px 10px;
   overflow-y: auto;
-  background: var(--bar);
-  border: 1px solid var(--panel-line);
-  border-radius: 8px;
   color: var(--sub);
-  font-size: 12.5px;
-  line-height: 1.6;
+  font-size: 13px;
+  line-height: 1.7;
   scrollbar-width: thin;
+  padding-right: 10px;
 }
 </style>

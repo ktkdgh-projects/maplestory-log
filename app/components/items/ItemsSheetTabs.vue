@@ -66,7 +66,7 @@ function drop() {
   border-radius: 0 0 6px 6px;
   color: var(--sub);
   font-family: var(--f-title);
-  font-size: 15px;
+  font-size: 14px;
   cursor: pointer;
   transition: color var(--fast) ease, background var(--fast) ease;
 }
@@ -80,7 +80,7 @@ function drop() {
   background: var(--panel);
   border-top-color: var(--panel);
   border-bottom: 2px solid var(--gold);
-  color: var(--gold);
+  color: var(--text);
 }
 .tab.dragging {
   outline: 1px dashed var(--gold);

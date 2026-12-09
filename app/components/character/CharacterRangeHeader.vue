@@ -8,32 +8,20 @@ defineEmits<{ reset: [] }>()
 
 <template>
   <div class="header">
-    <section v-if="spent?.length" class="spent">
-      <header class="spent-head">
-        <h3>지금 레벨까지 쓴 것</h3>
-        <span class="muted">막대는 만렙까지 쓸 양 중 이만큼 썼다는 뜻이에요</span>
-      </header>
-      <div class="spent-items">
-        <div v-for="s in spent" :key="s.label" class="spent-item" :style="{ '--tone': s.tone }">
-          <div class="sp-top">
-            <span class="sp-label"><i />{{ s.label }}</span>
-            <span class="sp-pct">{{ s.progress >= 1 ? '만렙' : `${Math.floor(s.progress * 100)}%` }}</span>
-          </div>
-          <b class="sp-value">{{ s.value }}<small>{{ s.unit }}</small></b>
-          <span class="sp-bar"><i :style="{ width: `${Math.min(100, s.progress * 100)}%` }" /></span>
-          <small v-if="s.sub" class="sp-sub">{{ s.sub }}</small>
-        </div>
-      </div>
-    </section>
-    <div class="totals">
-      <div v-for="total in totals" :key="total.label" class="tile" :style="{ '--tone': total.tone }">
-        <span class="tile-label">{{ total.label }}</span>
-        <span class="tile-value">{{ total.value }}</span>
+    <div v-if="spent?.length" class="spent" title="막대는 만렙까지 쓸 양 중 지금까지 쓴 비율이에요">
+      <div v-for="s in spent" :key="s.label" class="fig">
+        <span class="label">쓴 {{ s.label }}</span>
+        <b class="value">{{ s.value }}<small>{{ s.unit }}</small></b>
+        <span class="bar"><i :style="{ width: `${Math.min(100, s.progress * 100)}%` }" /></span>
+        <small class="pct">{{ s.progress >= 1 ? '만렙' : `만렙까지 ${Math.floor(s.progress * 100)}%` }}<template v-if="s.sub"> · {{ s.sub }}</template></small>
       </div>
     </div>
-    <div class="toolbar">
-      <span class="muted">{{ hint }} · 줄무늬는 이미 올린 레벨</span>
-      <button type="button" class="reset" @click="$emit('reset')">지금 레벨 → 만렙으로</button>
+    <div class="goal">
+      <span v-for="total in totals" :key="total.label" class="total">{{ total.label }} <b>{{ total.value }}</b></span>
+      <span class="tools">
+        <i class="tip" :title="`${hint} · 줄무늬는 이미 올린 레벨`">i</i>
+        <button type="button" class="reset" @click="$emit('reset')">모두 만렙으로</button>
+      </span>
     </div>
   </div>
 </template>
@@ -41,142 +29,117 @@ defineEmits<{ reset: [] }>()
 <style scoped>
 .header {
   display: grid;
-  gap: 10px;
-}
-.totals {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  gap: 16px;
 }
 .spent {
   display: grid;
-  gap: 10px;
-  padding: 12px 14px;
-  background:
-    radial-gradient(420px 120px at 0 0, color-mix(in srgb, var(--calc) 10%, transparent), transparent 70%),
-    var(--panel);
-  border: 1px solid var(--panel-line);
-  border-radius: 10px;
-}
-.spent-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 4px 10px;
-}
-.spent-head h3 {
-  margin: 0;
-  color: var(--gold);
-  font-family: var(--f-title);
-  font-size: 16px;
-  font-weight: 400;
-}
-.spent-head .muted {
-  font-size: 11.5px;
-}
-.spent-items {
-  display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
 }
-.spent-item {
+.fig {
   display: grid;
   gap: 4px;
   min-width: 0;
+  padding: 0 20px;
 }
-.sp-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+.fig:first-child {
+  padding-left: 0;
+}
+.fig + .fig {
+  border-left: 1px solid var(--panel-line);
+}
+.label {
+  color: var(--sub);
   font-size: 12.5px;
 }
-.sp-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--sub);
-}
-.sp-label i {
-  width: 8px;
-  height: 8px;
-  background: var(--tone);
-  border-radius: 2px;
-  transform: rotate(45deg);
-}
-.sp-pct {
-  color: var(--tone);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-.sp-value {
+.value {
   display: flex;
   align-items: baseline;
-  gap: 4px;
-  color: var(--text);
+  gap: 3px;
   font-family: var(--f-title);
-  font-size: 22px;
-  font-weight: 400;
-  font-variant-numeric: tabular-nums;
+  font-size: 24px;
+  letter-spacing: -0.03em;
   white-space: nowrap;
 }
-.sp-value small {
+.value small {
   color: var(--sub);
   font-family: var(--f-body);
   font-size: 12px;
 }
-.sp-bar {
+.bar {
   display: block;
-  height: 6px;
+  height: 4px;
+  margin-top: 4px;
   overflow: hidden;
-  background: var(--bar);
-  border-radius: 3px;
+  background: var(--panel-line);
+  border-radius: 2px;
 }
-.sp-bar i {
+.bar i {
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--tone) 55%, transparent), var(--tone));
-  border-radius: 3px;
+  background: var(--gold);
+  border-radius: 2px;
   transition: width var(--normal) var(--ease-out);
 }
-.sp-sub {
+.pct {
   overflow: hidden;
-  color: var(--sub);
+  color: var(--faint);
   font-size: 12px;
+  white-space: nowrap;
   text-overflow: ellipsis;
-  white-space: nowrap;
 }
-@media (max-width: 359px) {
-  .spent-items {
-    grid-template-columns: 1fr;
-  }
-}
-.tile-value {
-  font-size: 18px;
-  white-space: nowrap;
-}
-.toolbar {
+.goal {
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 16px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--panel-line);
+  color: var(--sub);
+  font-size: 12.5px;
+}
+.total b {
+  margin-left: 2px;
+  color: var(--text);
+}
+.tools {
+  display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 13px;
+  gap: 10px;
+  margin-left: auto;
+}
+.tip {
+  display: inline-grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border: 1px solid var(--tip-line);
+  border-radius: 50%;
+  color: var(--faint);
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 700;
+  cursor: help;
 }
 .reset {
-  min-height: 36px;
-  padding: 4px 12px;
-  background: var(--panel);
-  border: 1px solid var(--panel-line);
-  border-radius: 999px;
-  color: var(--text);
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--gold);
   font: inherit;
   font-size: 13px;
+  font-weight: 700;
   cursor: pointer;
-  transition: border-color var(--fast) ease;
 }
 .reset:hover {
-  border-color: var(--calc);
+  text-decoration: underline;
+}
+@media (max-width: 359px) {
+  .spent {
+    grid-template-columns: 1fr;
+  }
+  .fig + .fig {
+    padding-left: 0;
+    border-left: 0;
+  }
 }
 </style>

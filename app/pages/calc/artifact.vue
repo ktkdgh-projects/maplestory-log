@@ -134,18 +134,16 @@ const leftExp = computed(() => {
 <template>
   <KeyGate v-if="!me" v-bind="KEY_GATES.artifact" />
 
-  <GameWindow v-else class="fit" title="아티팩트" accent="blue" fill>
-    <template #sub>
-      <span v-if="data">{{ data.character.world }} 월드 · 계정 공용</span>
+  <PageFrame v-else class="fit" title="아티팩트">
+    <template #actions>
+      <CharacterSearch v-model="ocid" :characters="characters" />
+      <div class="tabs" role="tablist" aria-label="보기">
+        <button type="button" role="tab" :aria-selected="tab === 'mine'" @click="tab = 'mine'">내 아티팩트</button>
+        <button type="button" role="tab" :aria-selected="tab === 'plan'" @click="tab = 'plan'">계획 · 부스터</button>
+      </div>
+      <span class="world" :class="{ off: !data }">{{ data ? `${data.character.world} 월드 · 계정 공용` : '월드' }}</span>
     </template>
     <div class="artifact">
-      <div class="toolbar">
-        <CharacterSearch v-model="ocid" :characters="characters" />
-        <div class="tabs" role="tablist" aria-label="보기">
-          <button type="button" role="tab" :aria-selected="tab === 'mine'" @click="tab = 'mine'">내 아티팩트</button>
-          <button type="button" role="tab" :aria-selected="tab === 'plan'" @click="tab = 'plan'">계획 · 부스터</button>
-        </div>
-      </div>
 
       <ArtifactHero
         :data="data"
@@ -197,43 +195,45 @@ const leftExp = computed(() => {
     </div>
 
     <ArtifactTraitsModal v-model="traitsOpen" :data="data" :traits="traits" :base-traits="baseTraits" @save="saveTrait" @reset="resetTraits" />
-  </GameWindow>
+  </PageFrame>
 </template>
 
 <style scoped>
 .artifact {
   display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr) auto;
-  gap: 12px;
-  height: 100%;
-}
-.toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 18px;
+  flex: 1;
+  min-height: 0;
 }
 .tabs {
   display: inline-flex;
   gap: 2px;
   padding: 3px;
-  background: var(--bar);
+  background: var(--sunk);
   border: 1px solid var(--panel-line);
-  border-radius: 10px;
+  border-radius: 9px;
 }
 .tabs button {
-  padding: 6px 14px;
+  padding: 5px 12px;
   background: none;
   border: 0;
-  border-radius: 7px;
+  border-radius: 6px;
   color: var(--sub);
-  font: 15px var(--f-title);
+  font: 13px var(--f-title);
   cursor: pointer;
   transition: background var(--fast) ease, color var(--fast) ease;
 }
 .tabs button[aria-selected="true"] {
-  background: var(--api);
-  color: var(--bar);
+  background: var(--win);
+  box-shadow: 0 0 0 1px var(--tip-line);
+  color: var(--text);
+}
+.world {
+  font-size: 13px;
+}
+.off {
+  visibility: hidden;
 }
 .muted {
   color: var(--sub);
@@ -241,11 +241,12 @@ const leftExp = computed(() => {
 .mine {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 380px;
-  gap: 12px;
+  gap: 28px;
   min-height: 0;
 }
 .foot {
   margin: 0;
+  color: var(--faint);
   font-size: 12px;
 }
 /* 낮은 화면: 크리스탈 세 줄이 잘리지 않게 칸 안을 줄인다 */

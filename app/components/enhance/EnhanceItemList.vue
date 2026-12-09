@@ -47,9 +47,6 @@ const showQuiet = ref(false)
   flex-direction: column;
   min-height: 0;
   overflow: hidden;
-  background: var(--panel);
-  border: 1px solid var(--panel-line);
-  border-radius: 10px;
 }
 .list-head {
   display: flex;
@@ -57,8 +54,7 @@ const showQuiet = ref(false)
   justify-content: space-between;
   gap: 8px;
   min-height: 36px;
-  padding: 4px 10px 4px 12px;
-  border-bottom: 1px solid var(--panel-line);
+  padding: 0 0 8px;
   color: var(--sub);
   font-size: 12px;
 }
@@ -67,9 +63,17 @@ ul {
   padding: 0;
   overflow-y: auto;
   list-style: none;
+  padding-right: max(10px, 0);
 }
 .main {
-  flex: 1;
+  flex: 0 1 auto;
+  min-height: 0;
+}
+.quiet {
+  min-height: 0;
+}
+.more {
+  align-self: flex-start;
 }
 .row {
   display: grid;
@@ -77,10 +81,10 @@ ul {
   align-items: center;
   gap: 10px;
   width: 100%;
-  padding: 7px 12px;
+  padding: 9px 10px 9px 8px;
   background: none;
   border: 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--panel-line) 50%, transparent);
+  border-radius: 8px;
   color: var(--text);
   font: inherit;
   text-align: left;
@@ -88,11 +92,11 @@ ul {
   transition: background var(--fast) ease;
 }
 .row:hover {
-  background: color-mix(in srgb, var(--tint) 3%, transparent);
+  background: var(--win);
 }
 .row.on {
-  background: color-mix(in srgb, var(--side) 10%, transparent);
-  box-shadow: inset 3px 0 0 var(--side);
+  background: color-mix(in srgb, var(--side) 12%, transparent);
+  box-shadow: inset 2px 0 0 var(--side);
 }
 .row img {
   width: 30px;
@@ -104,7 +108,7 @@ ul {
 .no-icon {
   width: 30px;
   height: 30px;
-  background: var(--bar);
+  background: none;
   border: 1px dashed var(--panel-line);
   border-radius: 6px;
 }
@@ -115,8 +119,7 @@ ul {
 }
 .name b {
   font-family: var(--f-title);
-  font-size: 14px;
-  font-weight: 400;
+  font-size: 13.5px;
 }
 .name small {
   overflow: hidden;
@@ -134,24 +137,24 @@ ul {
 }
 .unworn {
   margin-right: 4px;
-  padding: 0 5px;
-  border: 1px solid var(--panel-line);
-  border-radius: 4px;
-  color: var(--sub);
-  font-size: 10.5px;
+  color: var(--faint);
+  font-size: 11px;
+}
+.unworn::after {
+  content: " ·";
 }
 .quiet .row {
   opacity: 0.6;
 }
 .more {
   min-height: 40px;
-  padding: 8px 12px;
+  padding: 8px;
   background: none;
   border: 0;
-  border-top: 1px dashed var(--panel-line);
   color: var(--sub);
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
+  font-weight: 600;
   text-align: left;
   cursor: pointer;
 }

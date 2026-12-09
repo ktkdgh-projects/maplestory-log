@@ -9,10 +9,10 @@ const PERIODS = [
   { key: '1y', label: '1년' },
 ] as const
 const KINDS: { key: Exclude<MesoHistoryKind, 'base'>, label: string, color: string, icon: string }[] = [
-  { key: 'hunt', label: '사냥', color: 'var(--exp)', icon: 'M14.5 4H20v5.5L9.5 20 4 14.5 14.5 4ZM7 12l5 5M4 20l2.5-2.5' },
-  { key: 'boss', label: '보스', color: 'var(--api)', icon: 'M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8Z' },
-  { key: 'item', label: '장비', color: 'var(--loss)', icon: 'M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6l8-3Z' },
-  { key: 'entry', label: '직접 등록', color: 'var(--calc)', icon: 'M4 20h4L19 9l-4-4L4 16v4ZM13 7l4 4' },
+  { key: 'hunt', label: '사냥', color: 'var(--tip-line)', icon: 'M14.5 4H20v5.5L9.5 20 4 14.5 14.5 4ZM7 12l5 5M4 20l2.5-2.5' },
+  { key: 'boss', label: '보스', color: 'var(--tip-line)', icon: 'M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5L3 8Z' },
+  { key: 'item', label: '장비', color: 'var(--tip-line)', icon: 'M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6l8-3Z' },
+  { key: 'entry', label: '직접 등록', color: 'var(--tip-line)', icon: 'M4 20h4L19 9l-4-4L4 16v4ZM13 7l4 4' },
 ]
 
 const { me } = await useMe()
@@ -91,35 +91,34 @@ useHead({ title: '메소 내역 · 메이플스토리로그' })
 <template>
   <KeyGate v-if="!me" v-bind="KEY_GATES.history" />
 
-  <GameWindow v-else class="fit" title="메소 내역" fill>
-    <template #sub>
-      <span class="sub-row">
+  <PageFrame v-else class="fit" title="메소 내역">
+    <template #lead>
+      <LedgerWallet :settings="settings ?? null" @changed="refreshAll" />
+    </template>
+    <template #actions>
       <LedgerSummaryButton kind="net" label="이달 순수익 정리" />
-      <span>{{ formatDay(range.from) }} ~ {{ range.from.slice(0, 4) === range.to.slice(0, 4) ? formatDay(range.to) : `${range.to.slice(0, 4)}년 ${formatMonthDay(range.to)}` }}</span>
-      </span>
     </template>
 
-    <LedgerWallet :settings="settings ?? null" @changed="refreshAll" />
     <p class="load-error" :class="{ show: error }" role="alert">{{ error ? errorMessage(error) : ' ' }}</p>
 
-    <!-- 지금 보유 메소는 위 지갑 줄에 있으므로 여기선 기간 흐름만 -->
-    <div class="tiles stagger">
-      <div class="tile" style="--tone: var(--gain)">
-        <span class="tile-label">들어온 메소</span>
-        <span class="tile-value gain">{{ data ? `+${formatKoreanNumber(totals.income)}` : '-' }}</span>
-        <span class="tile-label ellipsis">{{ kindLine('income') || '기록 없음' }}</span>
+    <!-- 들어온 − 나간 = 순증감을 큰 숫자 한 줄 식으로. 지금 보유 메소는 제목 옆에 있다 -->
+    <div class="eq">
+      <div class="fig">
+        <span class="label">들어온 메소</span>
+        <b class="big gain">{{ data ? `+${formatKoreanNumber(totals.income)}` : '-' }}</b>
+        <small class="ellipsis">{{ kindLine('income') || '기록 없음' }}</small>
       </div>
       <i class="op">−</i>
-      <div class="tile" style="--tone: var(--loss)">
-        <span class="tile-label">나간 메소</span>
-        <span class="tile-value loss">{{ data ? `-${formatKoreanNumber(totals.spent)}` : '-' }}</span>
-        <span class="tile-label ellipsis">{{ kindLine('spent') || '기록 없음' }}</span>
+      <div class="fig">
+        <span class="label">나간 메소</span>
+        <b class="big loss">{{ data ? `-${formatKoreanNumber(totals.spent)}` : '-' }}</b>
+        <small class="ellipsis">{{ kindLine('spent') || '기록 없음' }}</small>
       </div>
       <i class="op">=</i>
-      <div class="tile" style="--tone: var(--calc)">
-        <span class="tile-label">순증감</span>
-        <span class="tile-value" :class="totals.income - totals.spent < 0 ? 'loss' : 'gain'">{{ data ? formatSigned(totals.income - totals.spent) : '-' }}</span>
-        <span class="tile-label">{{ PERIODS.find(p => p.key === period)!.label }} 기준</span>
+      <div class="fig">
+        <span class="label">순증감 · {{ PERIODS.find(p => p.key === period)!.label }}</span>
+        <b class="big" :class="{ loss: totals.income - totals.spent < 0 }">{{ data ? formatSigned(totals.income - totals.spent) : '-' }}</b>
+        <small>{{ formatDay(range.from) }} ~ {{ range.from.slice(0, 4) === range.to.slice(0, 4) ? formatDay(range.to) : `${range.to.slice(0, 4)}년 ${formatMonthDay(range.to)}` }}</small>
       </div>
     </div>
 
@@ -127,8 +126,9 @@ useHead({ title: '메소 내역 · 메이플스토리로그' })
       <div class="seg" role="group" aria-label="기간">
         <button v-for="p in PERIODS" :key="p.key" type="button" :aria-pressed="period === p.key" @click="period = p.key">{{ p.label }}</button>
       </div>
-      <div class="kinds" role="group" aria-label="종류">
-        <button v-for="k in KINDS" :key="k.key" type="button" class="kind" :style="{ '--c': k.color }" :aria-pressed="shown.has(k.key)" @click="toggleKind(k.key)"><i />{{ k.label }}</button>
+      <!-- 종류는 여러 개를 켜고 끈다 -->
+      <div class="seg kinds" role="group" aria-label="종류">
+        <button v-for="k in KINDS" :key="k.key" type="button" :aria-pressed="shown.has(k.key)" @click="toggleKind(k.key)">{{ k.label }}</button>
       </div>
     </div>
 
@@ -138,19 +138,13 @@ useHead({ title: '메소 내역 · 메이플스토리로그' })
     </div>
 
     <LedgerEntryModal v-model="entryOpen" :entry="editing" :fee-rate="settings?.feeRate ?? DEFAULT_AUCTION_FEE" :balance="settings?.balance?.current ?? null" @saved="refreshAll" />
-  </GameWindow>
+  </PageFrame>
 </template>
 
 <style scoped>
-/* 제목 줄 오른쪽: 정리 버튼과 기간을 나란히 */
-.sub-row {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-}
 .load-error {
   height: 18px;
-  margin: -8px 0 -10px;
+  margin: -14px 0 -4px;
   overflow: hidden;
   color: var(--loss);
   font-size: 13px;
@@ -162,23 +156,38 @@ useHead({ title: '메소 내역 · 메이플스토리로그' })
 .load-error.show {
   opacity: 1;
 }
-.tiles {
+.eq {
+  display: flex;
+  align-items: flex-end;
+  gap: 28px;
+  margin-top: -14px;
+}
+.fig {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: center;
-  gap: 8px;
+  gap: 2px;
+  min-width: 0;
+}
+.label {
+  color: var(--sub);
+  font-size: 12.5px;
+}
+.big {
+  font-family: var(--f-title);
+  font-size: 26px;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.fig small {
+  color: var(--sub);
+  font-size: 12.5px;
 }
 .op {
-  color: var(--sub);
-  font-family: var(--f-title);
-  font-size: 20px;
+  padding-bottom: 24px;
+  color: var(--faint);
+  font-size: 22px;
   font-style: normal;
-}
-.tile-value.gain {
-  color: var(--gain);
-}
-.tile-value.loss {
-  color: var(--loss);
+  font-weight: 300;
 }
 .filters {
   display: flex;
@@ -190,101 +199,83 @@ useHead({ title: '메소 내역 · 메이플스토리로그' })
 .seg {
   display: flex;
   gap: 2px;
-  padding: 2px;
-  background: var(--bar);
+  padding: 3px;
+  background: var(--sunk);
   border: 1px solid var(--panel-line);
-  border-radius: 8px;
+  border-radius: 9px;
 }
 .seg button {
-  padding: 5px 12px;
+  padding: 4px 12px;
   background: none;
   border: 0;
   border-radius: 6px;
   color: var(--sub);
-  font: inherit;
-  font-size: 13px;
+  font: 600 13px var(--f-body);
+  white-space: nowrap;
   cursor: pointer;
+  transition: color var(--fast) ease, background var(--fast) ease;
+}
+.seg button:hover {
+  color: var(--text);
 }
 .seg button[aria-pressed="true"] {
-  background: var(--gold);
-  color: var(--on-gold);
-  font-weight: 700;
-}
-.kinds {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.kind {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 11px;
-  background: var(--bar);
-  border: 1px solid var(--panel-line);
-  border-radius: 999px;
-  color: var(--sub);
-  font: inherit;
-  font-size: 12.5px;
-  cursor: pointer;
-  opacity: 0.45;
-  transition: opacity var(--fast) ease, border-color var(--fast) ease;
-}
-/* 끈 종류는 흐리고 점선이라 켠 것과 바로 구분된다 */
-.kind[aria-pressed="false"] {
-  border-style: dashed;
-}
-.kind i {
-  width: 8px;
-  height: 8px;
-  background: var(--c);
-  border-radius: 50%;
-}
-.kind[aria-pressed="true"] {
-  border-color: var(--c);
+  background: var(--win);
+  box-shadow: 0 0 0 1px var(--panel-line);
   color: var(--text);
-  opacity: 1;
+}
+/* 끈 종류는 흐리게 */
+.kinds button[aria-pressed="false"] {
+  color: var(--faint);
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--faint) 60%, transparent);
 }
 .body {
   display: grid;
   flex: 1;
   grid-template-columns: minmax(0, 1fr) 320px;
-  gap: 14px;
-  align-items: start;
   min-height: 0;
+}
+.body > :first-child {
+  padding-right: 28px;
+}
+.body > :last-child {
+  padding-left: 28px;
+  border-left: 1px solid var(--panel-line);
 }
 @media (max-width: 1000px) {
   .body {
     grid-template-columns: 1fr;
+    gap: 18px;
+  }
+  .body > :first-child {
+    padding-right: 0;
+  }
+  .body > :last-child {
+    padding: 18px 0 0;
+    border-top: 1px solid var(--panel-line);
+    border-left: 0;
   }
 }
 @media (max-width: 720px) {
-  /* 칸마다 이름과 금액을 한 줄에 두어 금액이 두 줄로 꺾이지 않게 한다 */
-  .tiles {
-    grid-template-columns: 1fr;
-    gap: 6px;
+  .eq {
+    display: grid;
+    gap: 10px;
   }
   .op {
     display: none;
   }
-  .tile {
+  .fig {
     grid-template-columns: auto minmax(0, 1fr);
     align-items: baseline;
     column-gap: 12px;
-    padding: 8px 12px;
   }
-  .tile > :first-child {
-    grid-row: 1;
-    grid-column: 1;
-  }
-  .tile > .tile-value {
+  .fig .big {
     grid-row: 1;
     grid-column: 2;
     justify-self: end;
     font-size: 19px;
-    white-space: nowrap;
   }
-  .tile > :nth-child(3) {
+  .fig small {
     grid-column: 1 / -1;
     font-size: 12px;
   }
@@ -292,23 +283,13 @@ useHead({ title: '메소 내역 · 메이플스토리로그' })
 @media (max-width: 520px) {
   .filters {
     display: grid;
+    justify-content: stretch;
     gap: 6px;
   }
   .seg button {
     flex: 1;
-    min-height: 34px;
-  }
-  /* 종류 칩은 한 줄로 두고 옆으로 밀어서 본다 */
-  .kinds {
-    flex-wrap: nowrap;
-    margin: 0 -2px;
-    padding: 0 2px 2px;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .kind {
-    flex: none;
     min-height: 32px;
+    padding: 4px 6px;
   }
 }
 </style>

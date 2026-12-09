@@ -41,18 +41,13 @@ const gradeStyle = (g: string | null) => ({ '--grade': potentialGradeColor(g) ??
 .days {
   display: grid;
   align-content: start;
-  gap: 6px;
   margin: 0;
   padding: 0;
+  border-top: 1px solid var(--panel-line);
   list-style: none;
 }
 .day {
-  background: color-mix(in srgb, var(--tint) 2%, transparent);
-  border: 1px solid var(--panel-line);
-  border-radius: 8px;
-}
-.day.open {
-  border-color: var(--tip-line);
+  border-bottom: 1px solid var(--panel-line);
 }
 .day-head {
   display: grid;
@@ -60,7 +55,7 @@ const gradeStyle = (g: string | null) => ({ '--grade': potentialGradeColor(g) ??
   align-items: center;
   gap: 10px;
   width: 100%;
-  padding: 8px 10px;
+  padding: 10px 0;
   background: none;
   border: 0;
   color: var(--text);
@@ -78,24 +73,24 @@ const gradeStyle = (g: string | null) => ({ '--grade': potentialGradeColor(g) ??
 }
 .day-head b {
   font-family: var(--f-title);
-  font-size: 15px;
-  font-weight: 400;
+  font-size: 14px;
 }
 .day-what {
   color: var(--sub);
 }
 .up {
-  color: var(--gain);
+  color: var(--text);
+  font-weight: 700;
 }
 .day-meso {
-  color: var(--gold);
+  color: var(--text);
   font-variant-numeric: tabular-nums;
 }
 .events {
   display: grid;
-  gap: 2px;
-  margin: 0 10px 8px;
+  margin: 0 0 10px 6px;
   padding: 0;
+  border-left: 2px solid var(--tip-line);
   list-style: none;
 }
 /* 칸을 고정해 줄마다 위치가 같게 */
@@ -105,9 +100,6 @@ const gradeStyle = (g: string | null) => ({ '--grade': potentialGradeColor(g) ??
   align-items: center;
   gap: 10px;
   padding: 6px 12px;
-  background: color-mix(in srgb, var(--tint) 2%, transparent);
-  border-left: 3px solid var(--grade);
-  border-radius: 4px;
   font-size: 12.5px;
   font-variant-numeric: tabular-nums;
 }
@@ -126,7 +118,7 @@ const gradeStyle = (g: string | null) => ({ '--grade': potentialGradeColor(g) ??
   white-space: nowrap;
 }
 .cost {
-  color: var(--tip-line);
+  color: var(--faint);
   text-align: right;
 }
 .result {
@@ -138,7 +130,7 @@ const gradeStyle = (g: string | null) => ({ '--grade': potentialGradeColor(g) ??
 }
 .tool {
   overflow: hidden;
-  color: var(--tip-line);
+  color: var(--faint);
   font-size: 11px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -151,7 +143,7 @@ const gradeStyle = (g: string | null) => ({ '--grade': potentialGradeColor(g) ??
 }
 .up-mark {
   margin-left: 2px;
-  color: var(--gain);
+  color: var(--grade);
   font-size: 10px;
 }
 @media (max-width: 640px) {
@@ -162,7 +154,7 @@ const gradeStyle = (g: string | null) => ({ '--grade': potentialGradeColor(g) ??
     font-size: 12px;
   }
   .events {
-    margin: 0 6px 6px;
+    margin: 0 0 8px 4px;
   }
   .event {
     grid-template-areas: "time cost result" "opts opts opts";

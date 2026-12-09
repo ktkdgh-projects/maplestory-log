@@ -54,25 +54,25 @@ const count = (n: number) => (data.value ? `${n.toLocaleString('ko-KR')}번` : '
 <template>
   <KeyGate v-if="!me" v-bind="KEY_GATES.starforce" />
 
-  <GameWindow v-else class="fit" title="스타포스" sub="넥슨 강화 기록" fill>
+  <PageFrame v-else class="fit" title="스타포스 기록">
     <EnhanceToolbar v-model:ocid="ocid" v-model:days="days" v-model:picked-from="pickedFrom" :characters="characters" :syncing="data?.syncing" :synced-from="data?.syncedFrom" />
 
-    <div class="strip">
+    <div class="figs">
       <div>
-        <small class="label">쓴 메소
+        <small class="label">쓴 메소 추정
           <HoverInfo title="쓴 메소 추정" align="left" below>
-            <span class="muted est" aria-label="추정 안내">추정 ⓘ</span>
+            <span class="tip" aria-label="추정 안내">i</span>
             <template #info>
               <span>스타포스 비용은 공식 발표가 없어 위키 공식으로 추정해요.</span>
               <span>이벤트·MVP 할인(내 정보에서 고른 등급)과 파괴 뒤 복구 메소를 넣었고, 노작값은 빠져 있어요.</span>
             </template>
           </HoverInfo>
         </small>
-        <b class="gold">{{ data ? formatKoreanNumber(totals.meso) : '-' }}</b>
+        <b>{{ data ? formatKoreanNumber(totals.meso) : '-' }}</b>
       </div>
       <div><small>시도</small><b>{{ count(totals.attempts) }}</b></div>
-      <div><small>성공</small><b class="gain">{{ count(totals.success) }}</b></div>
-      <div><small>파괴</small><b class="loss">{{ count(totals.destroy) }}</b></div>
+      <div><small>성공</small><b>{{ count(totals.success) }}</b></div>
+      <div><small>파괴</small><b :class="{ loss: totals.destroy }">{{ count(totals.destroy) }}</b></div>
       <div><small>파괴방지 쓴 시도</small><b>{{ count(totals.protect) }}</b></div>
     </div>
 
@@ -97,141 +97,153 @@ const count = (n: number) => (data.value ? `${n.toLocaleString('ko-KR')}번` : '
 
       <EnhanceStarforceDetail v-if="item && ocid" :key="enhanceItemKey(item)" :ocid="ocid" :item="item" :from="from" />
     </div>
-  </GameWindow>
+  </PageFrame>
 </template>
 
 <style scoped>
-.strip {
+/* 숫자 줄: 상자 없이 가는 세로선으로만 나눈다 */
+.figs {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  background: var(--panel);
-  border: 1px solid var(--panel-line);
-  border-radius: 10px;
 }
-.strip > div {
+.figs > div {
   display: grid;
+  gap: 2px;
   min-width: 0;
-  padding: 8px 14px;
-  border-right: 1px solid var(--panel-line);
+  padding: 0 20px;
+  border-left: 1px solid var(--panel-line);
 }
-.strip > div:last-child {
-  border-right: 0;
+.figs > div:first-child {
+  padding-left: 0;
+  border-left: 0;
 }
-.strip small {
+.figs small {
   color: var(--sub);
-  font-size: 12px;
+  font-size: 12.5px;
 }
 .label {
   display: flex;
   align-items: center;
   gap: 4px;
 }
-.est {
-  font-size: 11.5px;
+.tip {
+  display: inline-grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border: 1px solid var(--tip-line);
+  border-radius: 50%;
+  color: var(--faint);
+  font-size: 10px;
+  font-weight: 700;
   cursor: help;
 }
-.strip b {
+.figs b {
   font-family: var(--f-title);
   font-size: 22px;
+  letter-spacing: -0.025em;
   font-variant-numeric: tabular-nums;
-  font-weight: 400;
-}
-/* .gold는 게임 창 테두리 색 클래스와 이름이 겹쳐 요약 줄 안으로만 건다 */
-.strip .gold {
-  color: var(--gold);
-}
-.strip .gain {
-  color: var(--gain);
 }
 .loss {
   color: var(--loss);
 }
 .star {
-  color: var(--gold);
+  color: var(--grade-unique);
 }
 .body {
   display: grid;
   flex: 1;
-  grid-template-columns: 320px minmax(0, 1fr);
-  gap: 14px;
+  grid-template-columns: 300px minmax(0, 1fr);
   min-height: 0;
+  padding-top: 18px;
+  border-top: 1px solid var(--panel-line);
   transition: opacity var(--fast) ease;
+}
+.body > :deep(.enhance-detail) {
+  padding-left: 28px;
+  border-left: 1px solid var(--panel-line);
+}
+.body > :deep(.list) {
+  padding-right: 20px;
 }
 /* 기간·캐릭터를 바꿔 새로 받는 동안 이전 결과는 흐리게 둔다 */
 .body.busy {
   opacity: 0.55;
 }
 .sorts {
-  display: flex;
+  display: inline-flex;
   gap: 2px;
+  padding: 2px;
+  background: var(--sunk);
+  border: 1px solid var(--panel-line);
+  border-radius: 8px;
 }
 .sorts button {
-  min-height: 28px;
-  padding: 3px 8px;
+  min-height: 26px;
+  padding: 2px 10px;
   background: none;
   border: 0;
   border-radius: 6px;
   color: var(--sub);
   font: inherit;
-  font-size: 12px;
+  font-size: 12.5px;
+  font-weight: 600;
   cursor: pointer;
 }
 .sorts button[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--gold) 14%, transparent);
-  color: var(--gold);
+  background: var(--win);
+  box-shadow: 0 0 0 1px var(--panel-line);
+  color: var(--text);
 }
 .count b {
   font-family: var(--f-title);
-  font-size: 16px;
-  font-weight: 400;
+  font-size: 15px;
 }
 .count small {
   color: var(--sub);
   font-size: 11.5px;
 }
 @media (max-width: 900px) {
-  .strip {
+  .figs {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 12px;
   }
-  .strip > div:nth-child(3) {
-    border-right: 0;
-  }
-  .strip > div:nth-child(-n + 3) {
-    border-bottom: 1px solid var(--panel-line);
+  .figs > div:nth-child(4) {
+    padding-left: 0;
+    border-left: 0;
   }
   .body {
     grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+  .body > :deep(.enhance-detail) {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .body > :deep(.list) {
+    padding-right: 0;
   }
 }
 @media (max-width: 640px) {
-  .strip {
+  .figs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .strip > div {
-    border-bottom: 1px solid var(--panel-line);
-  }
-  .strip > div:first-child {
+  .figs > div:first-child {
     grid-column: span 2;
-    border-right: 0;
   }
-  .strip > div:nth-child(3),
-  .strip > div:nth-child(5) {
-    border-right: 0;
+  .figs > div:nth-child(2),
+  .figs > div:nth-child(4) {
+    padding-left: 0;
+    border-left: 0;
   }
-  .strip > div:nth-child(2),
-  .strip > div:nth-child(4) {
-    border-right: 1px solid var(--panel-line);
+  .figs > div:nth-child(4) {
+    padding-left: 0;
   }
-  .strip > div:nth-child(4),
-  .strip > div:nth-child(5) {
-    border-bottom: 0;
-  }
-  .strip b {
+  .figs b {
     font-size: 19px;
   }
   .sorts button {
-    min-height: 36px;
-    padding: 4px 10px;
+    min-height: 34px;
   }
 }
 </style>

@@ -91,30 +91,18 @@ useHead({ title: '장비 결산 · 메이플스토리로그' })
 <template>
   <KeyGate v-if="!me" v-bind="KEY_GATES.items" />
 
-  <GameWindow v-else class="fit" title="장비 결산" accent="red" fill>
-    <template #sub>
-      <span class="sub-row">
-      <span>{{ mvpFee ? '판매는 MVP 수수료 3%를 뺀 금액으로 계산해요' : '판매는 경매장 수수료를 뺀 금액으로 계산해요' }}</span>
-      <LedgerSummaryButton kind="item" label="이달 장비 정리" />
-      </span>
+  <PageFrame v-else class="fit" title="장비 결산">
+    <template #lead>
+      <dl class="overview">
+        <div :title="active && sheets.length > 1 ? `${active.title} 시트 ${formatKoreanNumber(activeInvest)}` : undefined"><dt>들인 메소</dt><dd>{{ formatKoreanNumber(totals.invest) }}</dd></div>
+        <div><dt>판매로 회수</dt><dd>{{ formatKoreanNumber(totals.sell) }}</dd></div>
+        <div :title="totals.sold ? `판매한 ${totals.sold}개 기준` : '판매가를 적으면 계산돼요'"><dt>손익</dt><dd v-if="totals.sold" :class="profitTone(totals.net)">{{ formatSigned(totals.net) }}</dd><dd v-else class="none">-</dd></div>
+      </dl>
     </template>
-    <div class="overview stagger">
-      <div class="tile" style="--tone: var(--gold)">
-        <span class="tile-label">전체 들인 메소</span>
-        <span class="tile-value">{{ formatKoreanNumber(totals.invest) }}</span>
-        <span v-if="active && sheets.length > 1" class="tile-label">{{ active.title }} 시트 {{ formatKoreanNumber(activeInvest) }}</span>
-      </div>
-      <div class="tile" style="--tone: var(--gain)">
-        <span class="tile-label">판매로 회수</span>
-        <span class="tile-value">{{ formatKoreanNumber(totals.sell) }}</span>
-      </div>
-      <div class="tile" style="--tone: var(--loss)">
-        <span class="tile-label">{{ totals.sold ? `손익 · 판매한 ${totals.sold}개` : '손익' }}</span>
-        <span v-if="totals.sold" class="tile-value" :class="profitTone(totals.net)">{{ formatSigned(totals.net) }}</span>
-        <span v-else class="tile-value empty-value">판매가를 적으면 계산돼요</span>
-      </div>
-    </div>
-
+    <template #actions>
+      <span class="fee-note">판매는 {{ mvpFee ? 'MVP 수수료 3%' : '경매장 수수료' }}를 뺀 금액</span>
+      <LedgerSummaryButton kind="item" label="이달 장비 정리" />
+    </template>
     <div v-if="error" class="form-error retry">
       <span>{{ errorMessage(error) }}</span>
       <button type="button" class="btn ghost compact" @click="refresh()">다시 불러오기</button>
@@ -147,34 +135,54 @@ useHead({ title: '장비 결산 · 메이플스토리로그' })
       <p class="hint-line" role="status">{{ failure || ' ' }}</p>
     </AppModal>
 
-    <Transition name="fade" mode="out-in">
-      <ItemsSheet v-if="active" :key="active.id" :sheet="active" @changed="refresh" @removed="onRemoved">
-        <template #tabs>
-          <ItemsSheetTabs :sheets="sheets" :active-id="active.id" :creating="creating" @select="selectSheet" @create="toggleCreate" @reorder="reorderSheets" />
-        </template>
-      </ItemsSheet>
-      <div v-else key="empty" class="empty">
-        <img src="/favicon.svg" alt="" width="48" height="48" class="deco">
-        <p class="muted">캐릭터별로 장비 구매가와 큐브·스타포스 비용을 정리해 보세요.</p>
-        <button type="button" class="btn" @click="openCreate">+ 첫 시트 만들기</button>
-      </div>
-    </Transition>
+    <!-- 시트를 바꿀 때 사라졌다 나타나는 전환을 두면 탭·표가 한순간 비며 화면이 들썩이므로 바로 바꿔 끼운다 -->
+    <ItemsSheet v-if="active" :key="active.id" :sheet="active" @changed="refresh" @removed="onRemoved">
+      <template #tabs>
+        <ItemsSheetTabs :sheets="sheets" :active-id="active.id" :creating="creating" @select="selectSheet" @create="toggleCreate" @reorder="reorderSheets" />
+      </template>
+    </ItemsSheet>
+    <div v-else key="empty" class="empty">
+      <img src="/favicon.svg" alt="" width="48" height="48" class="deco">
+      <p class="muted">캐릭터별로 장비 구매가와 큐브·스타포스 비용을 정리해 보세요.</p>
+      <button type="button" class="btn" @click="openCreate">+ 첫 시트 만들기</button>
+    </div>
     <!-- 시트가 없을 때도 탭은 아래에 둔다 -->
     <ItemsSheetTabs v-if="!active" class="bottom-tabs" :sheets="sheets" :active-id="activeId" :creating="creating" @select="selectSheet" @create="toggleCreate" @reorder="reorderSheets" />
-  </GameWindow>
+  </PageFrame>
 </template>
 
 <style scoped>
-/* 제목 줄 오른쪽: 안내 글과 정리 버튼을 나란히 */
-.sub-row {
+.fee-note {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 4px;
+  color: var(--sub);
+  font-size: 13px;
 }
+/* 제목 옆 한 줄 요약 */
 .overview {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  display: flex;
+  align-items: baseline;
+  gap: 18px;
+  margin: 0 0 0 8px;
+}
+.overview div {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.overview dt {
+  color: var(--sub);
+  font-size: 13px;
+}
+.overview dd {
+  margin: 0;
+  font-family: var(--f-title);
+  font-size: 16px;
+  white-space: nowrap;
+}
+.overview .none {
+  color: var(--faint);
 }
 .bottom-tabs {
   margin-top: auto;
@@ -190,22 +198,14 @@ useHead({ title: '장비 결산 · 메이플스토리로그' })
   gap: 8px;
   min-height: 0;
   padding: 14px;
-  background: var(--panel);
+  background: var(--sunk);
   border: 1px solid var(--panel-line);
-  border-radius: 10px;
+  border-radius: 12px;
 }
 h3 {
   margin: 0;
-  color: var(--gold);
   font-family: var(--f-title);
-  font-size: 18px;
-  font-weight: 400;
-}
-.empty-value {
-  color: var(--sub);
-  font-family: var(--f-body);
-  font-size: 14px;
-  line-height: 1.9;
+  font-size: 16px;
 }
 .retry {
   display: flex;
@@ -239,32 +239,19 @@ h3 {
   text-align: center;
 }
 .empty img {
-  animation: bob 2s ease-in-out 1;
+  display: none;
 }
 @media (max-width: 800px) {
   .create {
     grid-template-columns: 1fr;
   }
 }
-/* 휴대폰: 요약은 메소 내역처럼 한 줄에 이름 왼쪽·금액 오른쪽으로 쌓아 금액이 꺾이지 않게 한다 */
+/* 휴대폰: 요약은 한 줄에 이름 왼쪽·금액 오른쪽으로 쌓아 금액이 꺾이지 않게 한다 */
 @media (max-width: 640px) {
   .overview {
-    grid-template-columns: 1fr;
-    gap: 6px;
-  }
-  .overview .tile {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    padding: 9px 12px;
-  }
-  .overview .tile-value {
-    font-size: 17px;
-    white-space: nowrap;
-  }
-  .overview .empty-value {
-    font-size: 12.5px;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    margin-left: 0;
   }
 }
 </style>

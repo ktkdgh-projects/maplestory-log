@@ -60,7 +60,7 @@ const gradeStyle = (g: string | null) => ({ '--grade': potentialGradeColor(g) ??
 <template>
   <KeyGate v-if="!me" v-bind="KEY_GATES.potential" />
 
-  <GameWindow v-else class="fit" title="잠재능력" sub="큐브 · 메소 재설정 기록" :accent="additional ? 'purple' : 'blue'" fill>
+  <PageFrame v-else class="fit" title="잠재능력 기록">
     <EnhanceToolbar v-model:ocid="ocid" v-model:days="days" v-model:picked-from="pickedFrom" :characters="characters" :syncing="data?.syncing" :synced-from="data?.syncedFrom">
       <template #lead>
         <div class="bigseg" role="tablist" aria-label="잠재 종류">
@@ -70,9 +70,9 @@ const gradeStyle = (g: string | null) => ({ '--grade': potentialGradeColor(g) ??
       </template>
     </EnhanceToolbar>
 
-    <div class="strip">
+    <div class="figs">
       <div><small>메소 재설정</small><b>{{ data ? `${totals.resets.toLocaleString('ko-KR')}번` : '-' }}</b></div>
-      <div><small>재설정에 쓴 메소</small><b class="meso">{{ data ? formatKoreanNumber(totals.meso) : '-' }}</b></div>
+      <div><small>재설정에 쓴 메소</small><b>{{ data ? formatKoreanNumber(totals.meso) : '-' }}</b></div>
       <div><small>큐브</small><b>{{ data ? `${totals.cubes.toLocaleString('ko-KR')}개` : '-' }}</b></div>
       <div><small>돌린 장비</small><b>{{ data ? `${totals.items}개` : '-' }}</b></div>
     </div>
@@ -98,106 +98,108 @@ const gradeStyle = (g: string | null) => ({ '--grade': potentialGradeColor(g) ??
 
       <EnhancePotentialDetail v-if="item && ocid" :key="`${enhanceItemKey(item)}|${additional}`" :ocid="ocid" :item="item" :from="from" :additional="additional" />
     </div>
-  </GameWindow>
+  </PageFrame>
 </template>
 
 <style scoped>
+/* 윗잠·에디: 고르는 칸(세그먼트) */
 .bigseg {
   display: inline-flex;
-  gap: 4px;
-  padding: 4px;
-  background: var(--field);
+  gap: 2px;
+  padding: 2px;
+  background: var(--sunk);
   border: 1px solid var(--panel-line);
-  border-radius: 12px;
+  border-radius: 9px;
 }
 .bigseg button {
-  min-height: 36px;
-  padding: 5px 20px;
+  min-height: 30px;
+  padding: 3px 16px;
   background: none;
   border: 0;
-  border-radius: 9px;
+  border-radius: 7px;
   color: var(--sub);
   font-family: var(--f-title);
-  font-size: 18px;
+  font-size: 14px;
   cursor: pointer;
   transition: background var(--fast) ease, color var(--fast) ease;
 }
 .bigseg button:hover {
   color: var(--text);
 }
-.bigseg .top[aria-selected="true"] {
-  background: color-mix(in srgb, var(--api) 16%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--api) 55%, transparent);
-  color: var(--api);
+.bigseg button[aria-selected="true"] {
+  background: var(--win);
+  box-shadow: 0 0 0 1px var(--panel-line);
+  color: var(--text);
 }
-.bigseg .add[aria-selected="true"] {
-  background: color-mix(in srgb, var(--calc) 16%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--calc) 55%, transparent);
-  color: var(--calc);
-}
-.strip {
+/* 숫자 줄: 상자 없이 가는 세로선으로만 나눈다 */
+.figs {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  overflow: hidden;
-  background: var(--panel);
-  border: 1px solid var(--panel-line);
-  border-radius: 10px;
 }
-.strip > div {
+.figs > div {
   display: grid;
+  gap: 2px;
   min-width: 0;
-  padding: 8px 14px;
-  border-right: 1px solid var(--panel-line);
+  padding: 0 20px;
+  border-left: 1px solid var(--panel-line);
 }
-.strip > div:last-child {
-  border-right: 0;
+.figs > div:first-child {
+  padding-left: 0;
+  border-left: 0;
 }
-.strip small {
+.figs small {
   color: var(--sub);
-  font-size: 12px;
+  font-size: 12.5px;
 }
-.strip b {
+.figs b {
   font-family: var(--f-title);
   font-size: 22px;
+  letter-spacing: -0.025em;
   font-variant-numeric: tabular-nums;
-  font-weight: 400;
-}
-.strip .meso {
-  color: var(--gold);
 }
 .body {
   display: grid;
   flex: 1;
   grid-template-columns: 320px minmax(0, 1fr);
-  gap: 14px;
   min-height: 0;
+  padding-top: 18px;
+  border-top: 1px solid var(--panel-line);
   transition: opacity var(--fast) ease;
+}
+.body > :deep(.enhance-detail) {
+  padding-left: 28px;
+  border-left: 1px solid var(--panel-line);
+}
+.body > :deep(.list) {
+  padding-right: 20px;
 }
 /* 기간·캐릭터를 바꿔 새로 받는 동안 이전 결과는 흐리게 둔다 */
 .body.busy {
   opacity: 0.55;
 }
-.body > .list {
-  --side: var(--api);
-}
-.body > .list.add {
-  --side: var(--calc);
-}
-/* 줄마다 진한 바탕이면 눈에 걸려서 같은 색의 옅은 배지로 둔다 */
+/* 등급: 알약 대신 점 + 등급 글자(등급 색은 게임 색) */
 .grade {
-  padding: 1px 7px;
-  background: color-mix(in srgb, var(--grade) 16%, transparent);
-  border: 1px solid color-mix(in srgb, var(--grade) 55%, transparent);
-  border-radius: 5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   color: var(--grade);
-  font-size: 11px;
-  font-weight: 800;
+  font-size: 12px;
+  font-weight: 700;
+}
+.grade::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--grade);
 }
 .grade.unknown {
+  color: var(--faint);
+  font-weight: 500;
+}
+.grade.unknown::before {
   background: none;
   border: 1px dashed var(--tip-line);
-  color: var(--sub);
-  font-weight: 400;
 }
 .count small {
   color: var(--sub);
@@ -206,6 +208,14 @@ const gradeStyle = (g: string | null) => ({ '--grade': potentialGradeColor(g) ??
 @media (max-width: 900px) {
   .body {
     grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+  .body > :deep(.enhance-detail) {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .body > :deep(.list) {
+    padding-right: 0;
   }
 }
 @media (max-width: 640px) {
@@ -216,16 +226,15 @@ const gradeStyle = (g: string | null) => ({ '--grade': potentialGradeColor(g) ??
   .bigseg button {
     flex: 1;
   }
-  .strip {
+  .figs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 12px;
   }
-  .strip > div:nth-child(2) {
-    border-right: 0;
+  .figs > div:nth-child(3) {
+    padding-left: 0;
+    border-left: 0;
   }
-  .strip > div:nth-child(-n + 2) {
-    border-bottom: 1px solid var(--panel-line);
-  }
-  .strip b {
+  .figs b {
     font-size: 19px;
   }
 }

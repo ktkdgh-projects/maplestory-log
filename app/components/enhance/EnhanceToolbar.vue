@@ -64,37 +64,35 @@ const minDate = computed(() => addDays(today.value, -ENHANCE_HISTORY_DAYS))
   display: inline-flex;
   max-width: 100%;
   overflow-x: auto;
+  gap: 2px;
+  padding: 2px;
   scrollbar-width: none;
-  background: var(--panel);
+  background: var(--sunk);
   border: 1px solid var(--panel-line);
-  border-radius: 8px;
+  border-radius: 9px;
 }
 .seg button {
-  padding: 6px 11px;
+  padding: 4px 12px;
   background: none;
   border: 0;
-  border-right: 1px solid var(--panel-line);
+  border-radius: 7px;
   color: var(--sub);
   font: inherit;
   font-size: 13px;
+  font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
-}
-.seg button:last-child {
-  border-right: 0;
 }
 .seg button:hover {
   color: var(--text);
 }
 .seg button[aria-pressed="true"] {
-  background: var(--gold);
-  color: var(--on-gold);
-  font-weight: 700;
+  background: var(--win);
+  box-shadow: 0 0 0 1px var(--panel-line);
+  color: var(--text);
 }
 .date {
   overflow: visible;
-  background: var(--panel);
-  border: 1px solid var(--panel-line);
   border-radius: 8px;
 }
 .date :deep(.trigger) {
@@ -103,12 +101,13 @@ const minDate = computed(() => addDays(today.value, -ENHANCE_HISTORY_DAYS))
 .info-i {
   display: inline-grid;
   place-items: center;
-  width: 20px;
-  height: 20px;
+  width: 16px;
+  height: 16px;
   border: 1px solid var(--tip-line);
   border-radius: 50%;
-  color: var(--sub);
-  font-size: 12px;
+  color: var(--faint);
+  font-size: 10px;
+  font-weight: 700;
   cursor: help;
 }
 .sync {
@@ -124,15 +123,13 @@ const minDate = computed(() => addDays(today.value, -ENHANCE_HISTORY_DAYS))
   height: 7px;
   background: var(--gain);
   border-radius: 50%;
-  box-shadow: 0 0 6px var(--gain);
 }
 .sync.busy {
   color: var(--gold);
 }
 .sync.busy i {
   background: var(--gold);
-  box-shadow: 0 0 6px var(--gold);
-  animation: blink 1s ease-in-out infinite;
+  animation: blink 1s ease-in-out 3;
 }
 @keyframes blink {
   50% { opacity: 0.3; }

@@ -75,7 +75,7 @@ const calcLink = computed(() => ({
       <div class="table-wrap">
         <table class="stages">
           <thead>
-            <tr><th>구간</th><th>시도</th><th>평균이면</th><th>성공</th><th>실패</th><th>파괴</th><th>방지</th><th class="meso-col">쓴 메소</th></tr>
+            <tr><th>구간</th><th>시도</th><th><HoverInfo title="평균이면" align="center" below class="th-info"><span>평균이면 <i class="tip">i</i></span><template #info><span>지금 확률로 그만큼 성공하려면 평균 몇 번 눌러야 하는지예요.</span><span>시도가 <b class="loss">빨강</b>이면 평균보다 많이(불운), <b class="gain">초록</b>이면 적게(행운) 누른 거예요.</span><span>방지는 파괴방지를 쓴 시도예요.</span></template></HoverInfo></th><th>성공</th><th>실패</th><th>파괴</th><th>방지</th><th class="meso-col">쓴 메소</th></tr>
           </thead>
           <tbody>
             <tr v-for="s in stages" :key="s.star" :class="{ hot: stages.length > 1 && s.meso === maxMeso && maxMeso > 0 }">
@@ -94,8 +94,8 @@ const calcLink = computed(() => ({
           </tbody>
         </table>
       </div>
-      <p class="muted legend">평균이면: 지금 확률로 그만큼 성공하려면 평균 몇 번 눌러야 하는지예요. 시도가 <span class="loss">빨강</span>이면 평균보다 많이(불운), <span class="gain">초록</span>이면 적게(행운) 누른 거예요. 방지는 파괴방지를 쓴 시도예요.</p>
 
+      <h4 class="days-h">날짜별</h4>
       <ol class="days">
         <li v-for="d in detail.days" :key="d.date" class="day" :class="{ open: open.has(d.date) }">
           <button type="button" class="day-head" :aria-expanded="open.has(d.date)" @click="toggle(d.date)">
@@ -132,24 +132,24 @@ const calcLink = computed(() => ({
   scroll-margin-top: 108px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
   min-height: 0;
-  padding: 14px;
+  gap: 18px;
   overflow-y: auto;
   scrollbar-gutter: stable;
-  background: color-mix(in srgb, var(--sunk) 50%, transparent);
-  border: 1px solid var(--panel-line);
-  border-radius: 10px;
+  padding-right: 10px;
 }
 .head {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
 }
 .head img {
   flex: none;
-  width: 44px;
-  height: 44px;
+  width: 48px;
+  height: 48px;
+  padding: 4px;
+  background: var(--win);
+  border-radius: 10px;
   object-fit: contain;
   image-rendering: pixelated;
 }
@@ -158,10 +158,9 @@ const calcLink = computed(() => ({
 }
 h3 {
   margin: 0;
-  color: var(--gold);
   font-family: var(--f-title);
   font-size: 21px;
-  font-weight: 400;
+  letter-spacing: -0.03em;
 }
 .title p {
   margin: 0;
@@ -188,11 +187,11 @@ h3 {
 .calc-link {
   flex: none;
   margin-left: auto;
-  padding: 7px 12px;
-  background: color-mix(in srgb, var(--calc) 12%, transparent);
-  border: 1px solid color-mix(in srgb, var(--calc) 55%, transparent);
+  padding: 6px 12px;
+  background: var(--win);
+  border: 1px solid var(--panel-line);
   border-radius: 8px;
-  color: var(--calc);
+  color: var(--text);
   font-size: 13px;
   font-weight: 700;
   text-decoration: none;
@@ -200,19 +199,19 @@ h3 {
   transition: background var(--fast) ease;
 }
 .calc-link:hover {
-  background: color-mix(in srgb, var(--calc) 22%, transparent);
+  border-color: var(--tip-line);
 }
 .star {
-  color: var(--gold);
+  color: var(--grade-unique);
 }
 /* 아이콘을 모르는 안 낀 장비는 같은 크기의 빈 칸 */
 .no-icon {
   flex: none;
   width: 44px;
-  height: 44px;
-  background: var(--bar);
+  height: 48px;
+  background: none;
   border: 1px dashed var(--panel-line);
-  border-radius: 8px;
+  border-radius: 10px;
 }
 .block {
   flex: none;
@@ -232,14 +231,42 @@ h3 {
 .content.busy {
   opacity: 0.55;
 }
-.legend {
-  margin: -4px 0 0;
-  font-size: 12px;
-  line-height: 1.5;
+.th-info {
+  display: inline-grid;
+  font-weight: 400;
+}
+.th-info :deep(.card) {
+  text-align: left;
+  white-space: normal;
+}
+.tip {
+  display: inline-grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--tip-line);
+  border-radius: 50%;
+  color: var(--faint);
+  font-size: 9.5px;
+  font-style: normal;
+  font-weight: 700;
+  vertical-align: 1px;
+  cursor: help;
+}
+.days-h {
+  margin: 0 0 -10px;
+  font-family: var(--f-title);
+  font-size: 15px;
 }
 .table-wrap {
   flex: none;
   overflow-x: auto;
+}
+/* 넓은 화면은 표가 넘치지 않으니 머리글 안내 카드가 잘리지 않게 연다 */
+@media (min-width: 641px) {
+  .table-wrap {
+    overflow: visible;
+  }
 }
 .stages {
   width: 100%;
@@ -248,17 +275,17 @@ h3 {
   font-variant-numeric: tabular-nums;
 }
 .stages th {
-  padding: 6px 8px;
+  padding: 0 8px 8px;
   border-bottom: 1px solid var(--panel-line);
-  color: var(--sub);
+  color: var(--faint);
   font-size: 12px;
-  font-weight: 400;
+  font-weight: 600;
   text-align: right;
   white-space: nowrap;
 }
 .stages td {
-  padding: 6px 8px;
-  border-bottom: 1px solid color-mix(in srgb, var(--panel-line) 50%, transparent);
+  padding: 9px 8px;
+  border-bottom: 1px solid var(--panel-line);
   text-align: right;
 }
 .stages th:first-child,
@@ -279,20 +306,20 @@ td.meso-col {
   top: 50%;
   left: 8px;
   max-width: calc(100% - 90px);
-  height: 7px;
+  height: 6px;
   background: var(--gold);
-  border-radius: 4px;
-  opacity: 0.7;
+  border-radius: 3px;
+  opacity: 0.55;
   translate: 0 -50%;
 }
 .meso {
   position: relative;
 }
 tr.hot td {
-  background: color-mix(in srgb, var(--gold) 9%, transparent);
+  background: color-mix(in srgb, var(--gold) 7%, transparent);
 }
 tr.hot td:first-child {
-  box-shadow: inset 3px 0 0 var(--gold);
+  box-shadow: inset 2px 0 0 var(--gold);
 }
 .gain {
   color: var(--gain);
@@ -301,7 +328,7 @@ tr.hot td:first-child {
   color: var(--loss);
 }
 .dim {
-  color: var(--tip-line);
+  color: var(--faint);
 }
 td.small {
   font-size: 12px;
@@ -310,18 +337,12 @@ td.small {
 .days {
   display: grid;
   align-content: start;
-  gap: 6px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .day {
-  border: 1px solid var(--panel-line);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--tint) 2%, transparent);
-}
-.day.open {
-  border-color: var(--tip-line);
+  border-bottom: 1px solid var(--panel-line);
 }
 .day-head {
   display: grid;
@@ -329,7 +350,7 @@ td.small {
   align-items: center;
   gap: 10px;
   width: 100%;
-  padding: 8px 10px;
+  padding: 10px 0;
   background: none;
   border: 0;
   color: var(--text);
@@ -347,21 +368,20 @@ td.small {
 }
 .day-head b {
   font-family: var(--f-title);
-  font-size: 15px;
-  font-weight: 400;
+  font-size: 14px;
 }
 .day-what {
   color: var(--sub);
 }
 .day-meso {
-  color: var(--gold);
+  color: var(--text);
   font-variant-numeric: tabular-nums;
 }
 .events {
   display: grid;
-  margin: 0 10px 8px 34px;
+  margin: 0 0 10px 6px;
   padding: 0;
-  border-left: 2px solid var(--panel-line);
+  border-left: 2px solid var(--tip-line);
   list-style: none;
 }
 /* 칸을 고정해 줄마다 위치가 같게 */
@@ -378,26 +398,19 @@ td.small {
   color: var(--sub);
 }
 .tag {
-  margin-left: 4px;
-  padding: 0 6px;
-  border: 1px solid;
-  border-radius: 4px;
-  font-size: 11px;
+  margin-left: 6px;
+  color: var(--sub);
+  font-size: 11.5px;
 }
-.tag.protect {
-  border-color: color-mix(in srgb, var(--api) 50%, transparent);
-  color: var(--api);
+.tag::before {
+  content: "· ";
+  color: var(--faint);
 }
 .tag.restore {
-  border-color: color-mix(in srgb, var(--loss) 50%, transparent);
   color: var(--loss);
 }
-.tag.sale {
-  border-color: color-mix(in srgb, var(--gold) 50%, transparent);
-  color: var(--gold);
-}
 .cost {
-  color: var(--tip-line);
+  color: var(--faint);
   text-align: right;
 }
 .result {
@@ -406,7 +419,8 @@ td.small {
   text-align: right;
 }
 .event.up .result {
-  color: var(--gain);
+  color: var(--text);
+  font-weight: 700;
 }
 .event.boom .result {
   color: var(--loss);
@@ -426,6 +440,10 @@ td.small {
   }
   .title {
     flex: 1;
+  }
+  .press {
+    width: 100%;
+    margin: 0;
   }
   .calc-link {
     width: 100%;

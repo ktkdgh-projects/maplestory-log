@@ -105,11 +105,8 @@ img {
 }
 .until {
   flex: none;
-  padding: 0 7px;
-  background: color-mix(in srgb, var(--tone) 16%, transparent);
-  border: 1px solid color-mix(in srgb, var(--tone) 45%, transparent);
-  border-radius: 999px;
-  color: var(--tone);
+  padding: 0;
+  color: var(--sub);
   font-size: 11px;
   font-weight: 700;
   line-height: 17px;
@@ -124,10 +121,9 @@ img {
   min-height: 0;
   overflow-y: auto;
   scrollbar-width: thin;
-  padding: 12px 14px;
-  background: var(--panel);
-  border: 1px solid var(--panel-line);
-  border-radius: 12px;
+  padding: 0 0 14px;
+  border-bottom: 1px solid var(--panel-line);
+  padding-right: max(10px, 0);
 }
 .p-head {
   display: flex;
@@ -145,30 +141,27 @@ img {
   display: grid;
   flex: none;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  background: var(--bar);
+  gap: 2px;
+  padding: 3px;
+  background: var(--sunk);
   border: 1px solid var(--panel-line);
-  border-radius: 8px;
+  border-radius: 9px;
 }
 .seg button {
-  padding: 5px 4px;
+  padding: 4px;
   background: none;
   border: 0;
-  border-right: 1px solid var(--panel-line);
+  border-radius: 6px;
   color: var(--sub);
   font: inherit;
+  font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
 }
-.seg button:first-child {
-  border-radius: 7px 0 0 7px;
-}
-.seg button:last-child {
-  border-right: 0;
-  border-radius: 0 7px 7px 0;
-}
 .seg button[aria-pressed="true"] {
-  background: var(--gold);
-  color: var(--on-gold);
-  font-weight: 700;
+  background: var(--win);
+  box-shadow: 0 0 0 1px var(--tip-line);
+  color: var(--text);
 }
 .controls {
   display: flex;
@@ -179,7 +172,7 @@ img {
   align-items: center;
   gap: 6px;
   padding: 0 4px 0 10px;
-  background: var(--bar);
+  background: var(--sunk);
   border: 1px solid var(--panel-line);
   border-radius: 8px;
   color: var(--sub);
@@ -203,7 +196,7 @@ img {
   gap: 8px;
   min-width: 0;
   padding: 0 4px 0 10px;
-  background: var(--bar);
+  background: var(--sunk);
   border: 1px solid var(--panel-line);
   border-radius: 8px;
   color: var(--sub);
@@ -228,7 +221,7 @@ img {
 .stepper button {
   width: 26px;
   height: 26px;
-  background: var(--panel);
+  background: var(--sunk);
   border: 1px solid var(--panel-line);
   border-radius: 6px;
   color: var(--text);
@@ -273,10 +266,8 @@ img {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 0 12px;
-  background: var(--bar);
-  border-left: 3px solid var(--tone);
-  border-radius: 6px;
+  padding: 0;
+  border-bottom: 1px solid var(--panel-line);
   font-size: 13.5px;
 }
 .today-row img {
@@ -286,7 +277,7 @@ img {
 .today-row b {
   min-width: 34px;
   text-align: right;
-  color: var(--tone);
+  color: var(--gold);
   font: 18px var(--f-title);
 }
 .days {
@@ -303,13 +294,8 @@ img {
   align-items: center;
   gap: 6px;
   min-width: 0;
-  padding: 4px 8px;
-  background: var(--bar);
-  border: 1px solid var(--panel-line);
-  border-radius: 8px;
-}
-.day.first {
-  border-color: var(--gold);
+  padding: 4px 0;
+  border-bottom: 1px solid var(--panel-line);
 }
 .day b {
   flex: none;
@@ -331,7 +317,7 @@ img {
   min-width: 20px;
   height: 7px;
   overflow: hidden;
-  background: var(--panel);
+  background: var(--sunk);
   border-radius: 999px;
 }
 @media (max-height: 860px) {

@@ -2,7 +2,7 @@
 const props = defineProps<{ label: string, caption?: string, icon?: string, placeholder?: string, star?: number, grade?: string | null, selected?: boolean }>()
 defineEmits<{ select: [event: MouseEvent] }>()
 
-const frame = computed(() => potentialGradeColor(props.grade) ?? 'var(--panel-line)')
+const frame = computed(() => potentialGradeColor(props.grade) ?? 'transparent')
 </script>
 
 <template>
@@ -25,6 +25,7 @@ const frame = computed(() => potentialGradeColor(props.grade) ?? 'var(--panel-li
 </template>
 
 <style scoped>
+/* 칸은 바탕만 살짝, 잠재 등급은 아래 선 한 줄로 */
 .slot {
   position: relative;
   display: grid;
@@ -32,51 +33,54 @@ const frame = computed(() => potentialGradeColor(props.grade) ?? 'var(--panel-li
   aspect-ratio: 1;
   width: 100%;
   padding: 0;
-  overflow: hidden;
-  background: linear-gradient(180deg, var(--slot-top), var(--slot-bot));
-  border: 2px solid var(--frame);
-  border-radius: 6px;
+  overflow: visible;
+  background: var(--win);
+  border: 0;
+  border-radius: 9px;
+  box-shadow: inset 0 -2px 0 var(--frame);
   color: var(--sub);
   font-family: var(--f-body);
   cursor: pointer;
-  transition: box-shadow var(--fast) ease, filter var(--fast) ease;
+  transition: box-shadow var(--fast) ease, background var(--fast) ease;
 }
 .slot:hover:not(.empty) {
-  filter: brightness(1.18);
+  background: color-mix(in srgb, var(--tint) 6%, var(--win));
 }
 .slot[aria-pressed="true"] {
-  box-shadow: 0 0 0 2px var(--text), 0 0 14px color-mix(in srgb, var(--tint) 35%, transparent);
+  box-shadow: inset 0 -2px 0 var(--frame), 0 0 0 2px var(--text);
 }
 .slot.empty {
   cursor: default;
-  background: var(--panel);
-  border: 1px solid var(--panel-line);
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--panel-line);
 }
 .slot img {
   grid-area: 1 / 1;
-  width: 70%;
-  height: 70%;
+  width: 72%;
+  height: 72%;
   object-fit: contain;
   image-rendering: pixelated;
 }
 .slot img.placeholder {
-  opacity: 0.45;
+  opacity: 0.4;
   filter: grayscale(0.6);
 }
 .star {
   position: absolute;
-  top: 2px;
-  left: 3px;
-  color: var(--exp);
-  font-family: var(--f-pixel);
-  font-size: 9px;
-  line-height: 1;
-  text-shadow: 0 1px 0 #000, 1px 0 0 #000;
+  top: -6px;
+  left: -4px;
+  padding: 0 4px;
+  background: var(--page);
+  border-radius: 4px;
+  color: var(--grade-unique);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 14px;
 }
 .label {
   color: var(--faint);
-  font-family: var(--f-pixel);
   font-size: 9px;
+  font-weight: 700;
   line-height: 1;
   white-space: nowrap;
 }

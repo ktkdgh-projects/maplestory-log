@@ -53,14 +53,15 @@ const TRAIT_FIELDS = [
   cursor: pointer;
 }
 .link:hover {
-  color: var(--api);
+  color: var(--text);
 }
 .mini-seg {
   display: inline-flex;
-  overflow: hidden;
-  background: var(--bar);
+  gap: 2px;
+  padding: 2px;
+  background: var(--sunk);
   border: 1px solid var(--panel-line);
-  border-radius: 7px;
+  border-radius: 8px;
 }
 .mini-seg.wide {
   display: flex;
@@ -72,18 +73,16 @@ const TRAIT_FIELDS = [
   padding: 3px 10px;
   background: none;
   border: 0;
-  border-right: 1px solid var(--panel-line);
+  border-radius: 6px;
   color: var(--sub);
   font: inherit;
   font-size: 12.5px;
   cursor: pointer;
 }
-.mini-seg button:last-child {
-  border-right: 0;
-}
 .mini-seg button[aria-pressed="true"] {
-  background: var(--api);
-  color: var(--bar);
+  background: var(--win);
+  box-shadow: 0 0 0 1px var(--tip-line);
+  color: var(--text);
   font-weight: 700;
 }
 .trait-edit {

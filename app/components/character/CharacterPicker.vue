@@ -42,6 +42,7 @@ const visible = computed(() => {
   padding: 4px 2px;
   overflow-y: auto;
   list-style: none;
+  padding-right: max(10px, 2px);
 }
 .pick {
   display: grid;

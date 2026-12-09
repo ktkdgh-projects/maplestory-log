@@ -13,8 +13,6 @@ const cells = computed(() => calendarCells(props.month).map((date) => {
   // 그날 패널의 순수익과 맞게 장비 지출과 직접 등록 지출을 같이 센다
   return { date, day, income: day ? dayIncome(day) : 0, spent: day ? day.itemSpent + day.entryOut : 0 }
 }))
-// 그 달에서 가장 많이 번 날을 기준으로 칸 배경 진하기를 정한다
-const best = computed(() => Math.max(1, ...[...props.days.values()].map(dayIncome)))
 </script>
 
 <template>
@@ -27,7 +25,6 @@ const best = computed(() => Math.max(1, ...[...props.days.values()].map(dayIncom
         type="button"
         class="cell"
         :class="{ on: date === selected, today: date === today, future: date > today, sun: i % 7 === 0, sat: i % 7 === 6, week: inWeek(date) }"
-        :style="{ '--heat': income / best }"
         :aria-pressed="date === selected"
         :aria-label="`${formatDay(date)} 선택`"
         :disabled="date > today"
@@ -57,28 +54,23 @@ const best = computed(() => Math.max(1, ...[...props.days.values()].map(dayIncom
 </template>
 
 <style scoped>
+/* 칸 상자 없이 가는 선으로만 나눈 달력. 고른 날은 강조 테두리, 위 카드가 가리키는 주는 옅은 바탕 */
 .calendar {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   grid-auto-rows: minmax(0, 1fr);
   grid-template-rows: auto;
-  gap: 5px;
   min-height: 0;
 }
 .weekday {
-  padding-bottom: 2px;
-  color: var(--sub);
-  font-family: var(--f-title);
-  font-size: 14px;
-  text-align: center;
+  padding: 0 0 6px 10px;
+  color: var(--faint);
+  font-size: 12px;
+  font-weight: 600;
 }
 .weekday.sun,
 .cell.sun .num {
   color: var(--loss);
-}
-.weekday.sat,
-.cell.sat .num {
-  color: var(--api);
 }
 /* 칸 높이에 따라 줄 배치를 바꾸려고 칸을 크기 기준(container)으로 둔다 */
 .cell {
@@ -88,16 +80,19 @@ const best = computed(() => Math.max(1, ...[...props.days.values()].map(dayIncom
   padding: 0;
   overflow: hidden;
   container-type: size;
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--gold) calc(var(--heat, 0) * 28%), transparent), transparent),
-    var(--panel);
-  border: 1px solid var(--panel-line);
-  border-radius: 8px;
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--panel-line);
+  border-left: 1px solid var(--panel-line);
+  border-radius: 0;
   color: var(--text);
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: transform var(--fast) var(--ease-out), border-color var(--fast) ease, box-shadow var(--fast) ease;
+  transition: background var(--fast) ease;
+}
+.calendar > :nth-child(7n + 1) {
+  border-left: 0;
 }
 .in {
   display: flex;
@@ -105,7 +100,7 @@ const best = computed(() => Math.max(1, ...[...props.days.values()].map(dayIncom
   align-items: flex-start;
   gap: 1px;
   height: 100%;
-  padding: 5px 7px;
+  padding: 7px 10px;
 }
 /* 낮은 칸은 번 금액과 쓴 금액을 한 줄에 두어 물욕템 줄이 바닥에 그대로 남게 한다 */
 @container (max-height: 84px) and (min-width: 80px) {
@@ -114,21 +109,21 @@ const best = computed(() => Math.max(1, ...[...props.days.values()].map(dayIncom
     grid-template-rows: auto auto minmax(0, 1fr);
     grid-template-columns: auto minmax(0, 1fr);
     align-items: start;
-    column-gap: 5px;
+    column-gap: 6px;
     row-gap: 0;
-    padding: 2px 6px;
+    padding: 4px 8px;
   }
   .top,
   .loot {
     grid-column: 1 / -1;
   }
   .top {
-    min-height: 14px;
-    line-height: 14px;
+    min-height: 16px;
+    line-height: 16px;
   }
   .income,
   .sub {
-    line-height: 16px;
+    line-height: 18px;
   }
   .sub {
     grid-column: 2;
@@ -144,55 +139,48 @@ const best = computed(() => Math.max(1, ...[...props.days.values()].map(dayIncom
   }
 }
 .cell.blank {
-  background: transparent;
-  border-style: dashed;
-  border-color: color-mix(in srgb, var(--panel-line) 40%, transparent);
   cursor: default;
 }
 .cell:not(.blank):not(:disabled):hover {
-  transform: translateY(-2px);
-  border-color: var(--tip-line);
+  background: color-mix(in srgb, var(--win) 80%, transparent);
 }
 .cell.future {
-  opacity: 0.4;
   cursor: default;
 }
-.cell.week {
-  border-color: color-mix(in srgb, var(--gold) 45%, var(--panel-line));
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--gold) calc(var(--heat, 0) * 28%), transparent), transparent),
-    color-mix(in srgb, var(--gold) 8%, var(--panel));
+.cell.future .num {
+  color: var(--faint);
 }
-.cell.today {
-  border-color: var(--gold);
+.cell.week {
+  background: color-mix(in srgb, var(--win) 70%, transparent);
 }
 .cell.on {
-  border: 2px solid var(--text);
-  box-shadow: 0 0 14px color-mix(in srgb, var(--gold) 30%, transparent);
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 2px var(--gold);
 }
 .num {
-  font-family: var(--f-title);
-  font-size: 15px;
-  line-height: 1.1;
+  color: var(--sub);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.cell.on .num {
+  color: var(--text);
 }
 .top {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   width: 100%;
   min-height: 18px;
 }
 .tag {
-  color: var(--calc);
-  font-family: var(--f-pixel);
-  font-size: 8px;
-  opacity: 0.7;
+  color: var(--faint);
+  font-size: 10.5px;
+  font-weight: 600;
 }
 .tag.now {
   color: var(--gold);
-  font-family: var(--f-title);
   font-size: 11px;
-  opacity: 1;
 }
 .sub {
   display: flex;
@@ -203,35 +191,36 @@ const best = computed(() => Math.max(1, ...[...props.days.values()].map(dayIncom
   white-space: nowrap;
 }
 .income {
-  color: var(--gold);
+  margin-top: 2px;
+  color: var(--text);
   font-family: var(--f-title);
-  font-size: 15px;
-  font-weight: 400;
-  line-height: 1.2;
+  font-size: 16px;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
 }
 .spent {
   color: var(--loss);
-  font-family: var(--f-title);
-  font-size: 13px;
-  font-weight: 400;
+  font-size: 12px;
+  font-weight: 600;
   line-height: 1.2;
 }
 .frag {
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: 2px;
+  gap: 3px;
   margin-left: auto;
-  color: var(--calc);
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
+  color: var(--faint);
+  font-size: 11.5px;
+  font-weight: 500;
   line-height: 1;
 }
 .frag img {
-  width: 13px;
-  height: 13px;
+  width: 12px;
+  height: 12px;
   object-fit: contain;
   image-rendering: pixelated;
+  opacity: 0.8;
 }
 .loot {
   display: flex;
@@ -242,7 +231,7 @@ const best = computed(() => Math.max(1, ...[...props.days.values()].map(dayIncom
 }
 .loot small {
   margin-left: 1px;
-  color: var(--gold);
+  color: var(--sub);
   font-size: 11px;
 }
 .income,
@@ -254,18 +243,14 @@ const best = computed(() => Math.max(1, ...[...props.days.values()].map(dayIncom
 }
 /* 칸이 40px 남짓이라 금액은 작게, 조각·물욕템은 줄인다 */
 @media (max-width: 520px) {
-  .calendar {
-    gap: 3px;
-  }
   .cell {
-    min-height: 66px;
-    border-radius: 6px;
+    min-height: 62px;
   }
   .in {
     padding: 4px 3px;
   }
   .num {
-    font-size: 13px;
+    font-size: 12px;
   }
   .tag,
   .frag {

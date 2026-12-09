@@ -19,8 +19,8 @@ const percent = (p: number) => `${(p * 100).toFixed(p < 0.1 && p > 0 ? 2 : 1)}%`
       <tbody>
         <tr v-for="s in stages" :key="s.star" :class="{ hot: s.star === priciest }">
           <td><span class="star">★</span>{{ s.star }} → {{ s.star + 1 }}</td>
-          <td class="gain">{{ percent(s.success) }}</td>
-          <td :class="s.destroy ? 'loss' : 'dim'">{{ s.destroy ? percent(s.destroy) : '·' }}</td>
+          <td>{{ percent(s.success) }}</td>
+          <td :class="{ dim: !s.destroy }">{{ s.destroy ? percent(s.destroy) : '·' }}</td>
           <td>{{ formatShortNumber(s.cost) }}</td>
           <td>{{ Math.round(1 / s.success) }}번</td>
         </tr>
@@ -31,7 +31,7 @@ const percent = (p: number) => `${(p * 100).toFixed(p < 0.1 && p > 0 ? 2 : 1)}%`
 
 <style scoped>
 .star {
-  color: var(--gold);
+  color: var(--faint);
 }
 .table-wrap {
   overflow-x: auto;
@@ -45,33 +45,29 @@ const percent = (p: number) => `${(p * 100).toFixed(p < 0.1 && p > 0 ? 2 : 1)}%`
 .stages th {
   padding: 6px 8px;
   border-bottom: 1px solid var(--panel-line);
-  color: var(--sub);
+  color: var(--faint);
   font-size: 12px;
-  font-weight: 400;
+  font-weight: 600;
   text-align: right;
 }
 .stages td {
-  padding: 6px 8px;
-  border-bottom: 1px solid color-mix(in srgb, var(--panel-line) 50%, transparent);
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--panel-line);
   text-align: right;
 }
 .stages th:first-child,
 .stages td:first-child {
   text-align: left;
 }
+.stages th:first-child,
+.stages td:first-child {
+  padding-left: 0;
+}
 .stages tr.hot td {
-  background: color-mix(in srgb, var(--gold) 9%, transparent);
-}
-.stages tr.hot td:first-child {
-  box-shadow: inset 3px 0 0 var(--gold);
-}
-.gain {
-  color: var(--gain);
-}
-.loss {
-  color: var(--loss);
+  color: var(--gold);
+  font-weight: 700;
 }
 .dim {
-  color: var(--tip-line);
+  color: var(--faint);
 }
 </style>

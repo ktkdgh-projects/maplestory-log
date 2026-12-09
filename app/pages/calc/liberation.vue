@@ -166,7 +166,8 @@ const weekLabel = (week: string) => {
 </script>
 
 <template>
-  <GameWindow class="fit" title="해방" :sub="`${info.name} · ${info.currency}`" accent="purple" fill>
+  <PageFrame class="fit" title="해방">
+    <template #actions><span>{{ info.name }} · {{ info.currency }}</span></template>
     <div class="calc-layout">
       <form v-if="ready" ref="inputs" class="calc-inputs" @submit.prevent novalidate>
         <section class="calc-section">
@@ -223,22 +224,16 @@ const weekLabel = (week: string) => {
         <template v-if="ready && !checking">
           <p class="calc-goal"><b>{{ character?.name ?? info.name }}</b> · {{ info.steps[0]!.boss }}부터 {{ info.steps.at(-1)!.boss }}까지 {{ info.steps.length }}단계</p>
 
-          <p v-if="finished" class="calc-say">
-            <em>{{ info.name }}</em>을 마쳤어요.<br>
-            <span class="s2">넥슨 공식 기록에 완료로 나와 있어요.</span>
-          </p>
-          <p v-else-if="lock" class="calc-say">
-            아직 <em>{{ info.name }}</em>을 할 수 없어요.<br>
-            <span class="s2">{{ lock.title }}.</span>
-          </p>
-          <p v-else-if="plan.finish" class="calc-say">
-            <em>{{ formatDay(plan.finish) }}</em> 주에 {{ kind === 'genesis' ? '해방해요' : '초월해요' }}.<br>
-            <span class="s2">지금 세팅대로면 <em>{{ weekLabel(plan.finish) }}</em> {{ kind === 'genesis' ? '해방' : '초월' }}이에요{{ passNow ? ' · 패스 3배 적용' : '' }}.</span>
-          </p>
-          <p v-else class="calc-say">
-            아직 <em>날짜를 못 잡았어요</em>.<br>
-            <span class="s2">{{ plan.weekly || plan.monthly ? '3년 안에는 끝나지 않아요. 보스를 더해 보세요.' : `${info.currency}을 주는 보스를 골라 주세요.` }}</span>
-          </p>
+          <div v-if="finished" class="lib-say"><b>{{ info.name }}을 마쳤어요</b><span>넥슨 공식 기록에 완료로 나와 있어요</span></div>
+          <div v-else-if="lock" class="lib-say"><b>아직 {{ info.name }}을 할 수 없어요</b><span>{{ lock.title }}</span></div>
+          <div v-else-if="plan.finish" class="calc-hero">
+            <div class="calc-hero-n"><small>{{ kind === 'genesis' ? '해방하는 주' : '초월하는 주' }}</small><b>{{ formatDay(plan.finish) }} 주</b></div>
+            <dl class="calc-hero-side">
+              <div><dt>지금 세팅대로면</dt><dd>{{ weekLabel(plan.finish) }}</dd></div>
+              <div v-if="passNow"><dt>제네시스 패스</dt><dd>3배 적용</dd></div>
+            </dl>
+          </div>
+          <div v-else class="lib-say"><b>아직 날짜를 못 잡았어요</b><span>{{ plan.weekly || plan.monthly ? '3년 안에는 끝나지 않아요 · 보스를 더해 보세요' : `${info.currency}을 주는 보스를 골라 주세요` }}</span></div>
 
           <div class="calc-nums">
             <div class="calc-num"><small>남은 {{ info.currency }}</small><b>{{ finished ? 0 : format(plan.left) }}</b></div>
@@ -261,7 +256,7 @@ const weekLabel = (week: string) => {
         </div>
       </section>
     </div>
-  </GameWindow>
+  </PageFrame>
 </template>
 
 <style scoped>
@@ -282,8 +277,7 @@ const weekLabel = (week: string) => {
   font-size: 10.5px;
 }
 .steps .calc-chip.past {
-  color: var(--gain);
-  border-color: color-mix(in srgb, var(--gain) 30%, transparent);
+  color: var(--faint);
 }
 .steps .calc-chip[aria-pressed="true"] small {
   color: inherit;
@@ -291,13 +285,13 @@ const weekLabel = (week: string) => {
 .meter {
   height: 6px;
   overflow: hidden;
-  background: color-mix(in srgb, var(--tint) 5%, transparent);
+  background: var(--sunk);
   border-radius: 999px;
 }
 .meter i {
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, var(--calc), var(--gold));
+  background: var(--gold);
   border-radius: inherit;
   transition: width var(--fast) ease;
 }
@@ -313,7 +307,7 @@ const weekLabel = (week: string) => {
   font-variant-numeric: tabular-nums;
 }
 .meter-text b {
-  color: var(--gold);
+  color: var(--text);
 }
 .meter-text span {
   margin-left: auto;
@@ -343,17 +337,16 @@ const weekLabel = (week: string) => {
   margin: 0;
   padding: 14px 20px;
   translate: -50% 0;
-  background: color-mix(in srgb, var(--sunk) 92%, transparent);
-  border: 1px solid color-mix(in srgb, var(--gain) 45%, transparent);
+  background: var(--win);
+  border: 1px solid var(--panel-line);
   border-radius: 12px;
-  box-shadow: 0 10px 24px rgb(0 0 0 / 0.45);
+  box-shadow: 0 10px 24px rgb(0 0 0 / 0.25);
   text-align: center;
 }
 .lock-note b {
-  color: var(--gain);
+  color: var(--text);
   font-family: var(--f-title);
   font-size: 16px;
-  font-weight: 400;
 }
 .lock-note span {
   color: var(--sub);
@@ -364,7 +357,21 @@ const weekLabel = (week: string) => {
   gap: 6px;
 }
 .overall b {
-  color: var(--gold);
+  color: var(--text);
+}
+.lib-say {
+  display: grid;
+  gap: 6px;
+}
+.lib-say b {
+  font-family: var(--f-title);
+  font-size: 36px;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+}
+.lib-say span {
+  color: var(--sub);
+  font-size: 14px;
 }
 /* 휴대폰: 단계 칩은 두 칸씩 */
 @media (max-width: 480px) {

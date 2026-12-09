@@ -67,7 +67,7 @@ const NOTES = [
     </GameWindow>
 
     <div class="cols">
-      <GameWindow class="steps-win" title="발급 순서" :sub="`${STEPS.length}단계`" accent="blue" fill>
+      <GameWindow class="steps-win" title="발급 순서" :sub="`${STEPS.length}단계`" fill>
         <ol class="steps stagger">
           <li v-for="(s, i) in STEPS" :key="s.title" class="step">
             <span class="num">{{ i + 1 }}</span>
@@ -104,7 +104,7 @@ const NOTES = [
       </GameWindow>
 
       <div class="side">
-        <GameWindow title="알아두세요" accent="red" fill>
+        <GameWindow title="알아두세요" fill>
           <ul class="notes stagger">
             <li v-for="n in NOTES" :key="n.title" class="note" :class="n.tone">
               <b>{{ n.title }}</b>
@@ -113,7 +113,7 @@ const NOTES = [
           </ul>
         </GameWindow>
 
-        <GameWindow title="키를 넣으면 열려요" accent="green" fill>
+        <GameWindow title="키를 넣으면 열려요" fill>
           <ul class="unlocks stagger">
             <li v-for="u in UNLOCKS" :key="u.label">
               <b>{{ u.label }}</b>

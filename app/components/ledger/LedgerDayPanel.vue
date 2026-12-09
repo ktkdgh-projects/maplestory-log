@@ -1,12 +1,15 @@
 <script setup lang="ts">
-import type { BossClear, DropSale, HuntEntry, ItemFlow, ItemFlowLine, MesoEntry } from '#shared/types'
+import type { BossClear, DropSale, FragmentUse, HuntEntry, ItemFlow, ItemFlowLine, MesoEntry } from '#shared/types'
 import { fragmentWorth, mesoPerHour } from '#shared/calc/ledger'
 import { ITEM_FLOW_LABELS } from '#shared/data/mesoEntries'
 import { bossOrder } from '#shared/data/bosses'
 import { dropSaleNet, mesoEntryDelta } from '#shared/calc/meso'
 import { clearMeso, lootMeso } from '#shared/calc/boss'
 
-const props = defineProps<{ date: string, hunts: HuntEntry[], clears: BossClear[], items: ItemFlow[], itemLines: ItemFlowLine[], sales: DropSale[], entries: MesoEntry[], feeRate: number, balance: number | null, fragmentPrice: number | null }>()
+const props = defineProps<{ date: string, hunts: HuntEntry[], clears: BossClear[], items: ItemFlow[], itemLines: ItemFlowLine[], sales: DropSale[], entries: MesoEntry[], feeRate: number, balance: number | null, fragmentPrice: number | null, fragmentUses: FragmentUse[], fragmentLeft: number | null }>()
+
+const FRAGMENT_ICON = '/icons/sol-erda-fragment.png'
+const useOpen = ref(false)
 
 const sum = <T>(list: T[], pick: (x: T) => number) => list.reduce((n, x) => n + pick(x), 0)
 // 종류 제목 옆에 그날 건수와 합계를 적는다
@@ -23,6 +26,8 @@ const emit = defineEmits<{ changed: [] }>()
 
 // 'new'는 새 사냥 기록, 그 밖에는 고치는 기록의 id
 const editing = ref<string | 'new' | null>(null)
+const editingHunt = computed(() => (editing.value && editing.value !== 'new' ? props.hunts.find(h => h.id === editing.value) ?? null : null))
+const huntTitle = computed(() => `${formatMonthDay(props.date)} 사냥 ${editingHunt.value ? '고치기' : '기록'}`)
 
 const entryOpen = ref(false)
 const editingEntry = ref<MesoEntry | null>(null)
@@ -63,9 +68,19 @@ async function remove(path: string, name: string, amount: number) {
   const ok = await ask({ title: '기록 지우기', name, detail: formatDay(props.date), amount, note: '지우면 보유 메소와 메소 내역에서도 빠지고 되돌릴 수 없어요.', run: () => $fetch(path, { method: 'DELETE' }) })
   if (ok) emit('changed')
 }
+// 조각 사용은 메소가 없어 확인 창에 금액 대신 개수를 적는다
+async function removeUse(use: FragmentUse) {
+  const ok = await ask({ title: '기록 지우기', name: `조각 사용 ${use.count.toLocaleString('ko-KR')}개`, detail: formatDay(props.date), note: '지우면 안 판 조각이 그만큼 다시 늘어나요.', run: () => $fetch(`/api/ledger/fragment-uses/${use.id}`, { method: 'DELETE' }) })
+  if (ok) emit('changed')
+}
 function onSaved() {
   editing.value = null
   emit('changed')
+}
+// 시간당 메소: 1억 넘으면 1.16억처럼, 아니면 만 단위
+function perHour(meso: number, minutes: number) {
+  const v = mesoPerHour(meso, minutes) ?? 0
+  return v >= 100_000_000 ? `${(Math.floor(v / 1_000_000) / 100).toFixed(2)}억` : formatKoreanNumber(v)
 }
 </script>
 
@@ -79,30 +94,48 @@ function onSaved() {
         <i class="dot" />
         <h3>사냥</h3>
         <span class="sec-note">{{ notes.hunt }}</span>
-        <button type="button" class="add" :class="{ off: editing === 'new' }" :tabindex="editing === 'new' ? -1 : 0" @click="editing = 'new'">+ 기록</button>
+        <button type="button" class="add" @click="useOpen = true">조각 사용</button>
+        <button type="button" class="add" @click="editing = 'new'">+ 기록</button>
       </header>
-      <LedgerHuntForm v-if="editing === 'new'" :key="`new-${date}`" :date="date" :entry="null" :fragment-price="fragmentPrice" @saved="onSaved" @cancel="editing = null" />
       <ul v-if="hunts.length" class="rows">
         <li v-for="h in hunts" :key="h.id">
-          <LedgerHuntForm v-if="editing === h.id" :date="date" :entry="h" :fragment-price="fragmentPrice" @saved="onSaved" @cancel="editing = null" />
-          <div v-else class="r">
+          <div class="r">
             <span class="ic"><LedgerCoinIcon /></span>
             <span class="main">
-              <b class="ellipsis">{{ h.minutes ? formatHuntTime(h.minutes) : '사냥' }}<small v-if="h.minutes"> · 시간당 {{ formatKoreanNumber(mesoPerHour(h.meso, h.minutes) ?? 0) }}</small></b>
-              <small class="drops">
-                <span v-for="d in HUNT_DROPS.filter(d => h[d.key])" :key="d.key" :title="d.label"><i :style="{ background: d.color }" />{{ d.short }} {{ h[d.key].toLocaleString('ko-KR') }}<template v-if="d.key === 'fragments' && fragmentPrice"> ≈ {{ formatShortNumber(fragmentWorth(h.fragments, fragmentPrice)) }}</template></span>
-                <span v-if="h.memo" class="ellipsis">{{ h.memo }}</span>
-              </small>
+              <b class="ellipsis">{{ h.minutes ? formatHuntTime(h.minutes) : '사냥' }}</b>
             </span>
             <b class="amt gain">+{{ formatKoreanNumber(h.meso) }}</b>
             <span class="acts">
               <LedgerAct kind="edit" label="고치기" @click="editing = h.id" />
               <LedgerAct kind="del" label="지우기" @click="remove(`/api/ledger/hunts/${h.id}`, h.minutes ? `사냥 ${formatHuntTime(h.minutes)}` : '사냥', h.meso)" />
             </span>
+            <span v-if="h.minutes || HUNT_DROPS.some(d => h[d.key])" class="hunt-line">
+              <span v-if="h.minutes" class="stat"><i>시간당</i><b>{{ perHour(h.meso, h.minutes) }}</b></span>
+              <span v-for="d in HUNT_DROPS.filter(d => h[d.key])" :key="d.key" class="stat" :title="d.label">
+                <img v-if="d.key === 'fragments'" :src="FRAGMENT_ICON" alt=""><i v-else>{{ d.short }}</i>
+                <b>{{ h[d.key].toLocaleString('ko-KR') }}</b>
+                <em v-if="d.key === 'fragments' && fragmentPrice">{{ formatShortNumber(fragmentWorth(h.fragments, fragmentPrice)) }}</em>
+              </span>
+            </span>
           </div>
         </li>
       </ul>
-      <p v-else-if="editing !== 'new' && emptyShown('hunt')" class="empty">사냥 기록이 없어요</p>
+      <p v-else-if="editing !== 'new' && emptyShown('hunt') && !fragmentUses.length" class="empty">사냥 기록이 없어요</p>
+      <ul v-if="fragmentUses.length" class="rows">
+        <li v-for="u in fragmentUses" :key="u.id">
+          <div class="r">
+            <span class="ic img"><img :src="FRAGMENT_ICON" alt=""></span>
+            <span class="main">
+              <b>조각 사용</b>
+              <small class="ellipsis">{{ u.memo || '메모 없음' }}</small>
+            </span>
+            <b class="amt used">-{{ u.count.toLocaleString('ko-KR') }}개</b>
+            <span class="acts">
+              <LedgerAct kind="del" label="지우기" @click="removeUse(u)" />
+            </span>
+          </div>
+        </li>
+      </ul>
     </section>
 
     <section v-show="shows('boss')" class="sec" style="--c: var(--api)">
@@ -188,6 +221,10 @@ function onSaved() {
       <p v-else-if="emptyShown('entry')" class="empty">직접 등록한 기록이 없어요</p>
     </section>
     </div>
+    <AppModal :model-value="editing !== null" :title="huntTitle" :width="440" @update:model-value="(v: boolean) => { if (!v) editing = null }">
+      <LedgerHuntForm v-if="editing !== null" :key="`${editing}-${date}`" :date="date" :entry="editingHunt" :fragment-price="fragmentPrice" @saved="onSaved" @cancel="editing = null" />
+    </AppModal>
+    <LedgerFragmentUseModal v-model="useOpen" :date="date" :left="fragmentLeft" @saved="emit('changed')" />
     <LedgerEntryModal v-model="entryOpen" :entry="editingEntry" :date="date" :fee-rate="feeRate" :balance="balance" @saved="emit('changed')" />
   </div>
 </template>
@@ -196,7 +233,7 @@ function onSaved() {
 .day {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 14px;
   height: 100%;
   min-height: 0;
 }
@@ -204,79 +241,81 @@ function onSaved() {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 12px;
   min-height: 0;
-  margin-right: -8px;
-  padding-right: 8px;
+  margin-right: -14px;
+  padding-right: 14px;
   overflow-y: auto;
   scrollbar-gutter: stable;
   scrollbar-width: thin;
 }
+/* 종류마다 가는 선 하나로 나누고, 버튼은 제목 줄 오른쪽 끝 글자 버튼 */
 .dot {
-  display: inline-block;
-  flex: none;
-  width: 8px;
-  height: 8px;
-  margin-right: 5px;
-  background: var(--c);
-  border-radius: 50%;
+  display: none;
 }
 .sec {
   display: grid;
   flex: none;
-  gap: 4px;
+  gap: 2px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--panel-line);
+}
+.sec:last-child {
+  border-bottom: 0;
 }
 .sec-head {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 10px;
   min-height: 30px;
 }
-.sec-head .dot {
-  margin-right: 2px;
-}
 h3 {
+  flex: none;
   margin: 0;
   font-family: var(--f-title);
-  font-size: 16px;
-  font-weight: 400;
+  font-size: 14.5px;
 }
 .sec-note {
   min-width: 0;
   overflow: hidden;
-  color: var(--sub);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
+  color: var(--faint);
+  font-size: 12.5px;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 .add {
   display: inline-flex;
   align-items: center;
-  height: 30px;
+  height: 28px;
   margin-left: auto;
-  padding: 0 12px;
-  background: var(--bar);
-  border: 1px solid var(--panel-line);
-  border-radius: 999px;
-  color: var(--text);
-  font: 13px var(--f-title);
+  padding: 0 2px;
+  background: none;
+  border: 0;
+  color: var(--sub);
+  font: 600 13px var(--f-body);
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
-  transition: border-color var(--fast) ease, color var(--fast) ease;
+  transition: color var(--fast) ease;
 }
 .add:hover {
-  border-color: var(--c);
-  color: var(--c);
+  color: var(--text);
+}
+/* 새로 적는 버튼만 강조 색 */
+.add:last-child:not(a) {
+  color: var(--gold);
+}
+.add:last-child:not(a):hover {
+  filter: brightness(1.1);
 }
 /* 적는 칸이 열려 있는 동안에도 자리는 남겨 제목 줄이 흔들리지 않게 한다 */
-.add.off {
-  visibility: hidden;
+.add + .add {
+  margin-left: 4px;
+}
+.amt.used {
+  color: var(--sub);
 }
 .rows {
   display: grid;
-  gap: 4px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -287,23 +326,22 @@ h3 {
   align-items: center;
   gap: 10px;
   min-height: 46px;
-  padding: 6px 4px 6px 10px;
-  background: var(--panel);
-  border: 1px solid var(--panel-line);
-  border-left: 3px solid var(--c);
-  border-radius: 8px;
+  padding: 6px 0;
+  border-top: 1px solid color-mix(in srgb, var(--panel-line) 60%, transparent);
 }
 .ic {
   display: grid;
   place-items: center;
   width: 28px;
   height: 28px;
-  background: color-mix(in srgb, var(--c) 14%, var(--bar));
-  border-radius: 7px;
-  color: var(--c);
+  background: var(--win);
+  border: 1px solid var(--panel-line);
+  border-radius: 8px;
+  color: var(--sub);
 }
 .ic.img {
   background: none;
+  border: 0;
 }
 .ic img {
   width: 26px;
@@ -312,8 +350,8 @@ h3 {
   image-rendering: pixelated;
 }
 .ic svg:not(.coin) {
-  width: 16px;
-  height: 16px;
+  width: 15px;
+  height: 15px;
   fill: none;
   stroke: currentcolor;
   stroke-linecap: round;
@@ -326,7 +364,8 @@ h3 {
   min-width: 0;
 }
 .main b {
-  font-size: 14px;
+  font-size: 13.5px;
+  font-weight: 700;
 }
 .main b small,
 .main > small {
@@ -334,24 +373,48 @@ h3 {
   font-size: 12px;
   font-weight: 400;
 }
-.drops {
+/* 사냥 줄 둘째 줄: 시간당 · 조각 · 주흔을 한 줄로. 이름은 흐리게, 숫자는 진하게 */
+.hunt-line {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0 10px;
+  grid-column: 2 / -1;
+  margin-top: -6px;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12.5px;
+  white-space: nowrap;
 }
-.drops i {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  margin-right: 4px;
-  border-radius: 2px;
-  transform: rotate(45deg);
+.stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.stat i {
+  color: var(--faint);
+  font-style: normal;
+}
+.stat b {
+  color: var(--text);
+  font-weight: 700;
+}
+.stat img {
+  width: 14px;
+  height: 14px;
+}
+.stat em {
+  padding: 0 5px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--gold) 14%, transparent);
+  color: var(--gold);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 16px;
 }
 .amt {
   font-family: var(--f-title);
-  font-size: 15px;
-  font-weight: 400;
-  font-variant-numeric: tabular-nums;
+  font-size: 14.5px;
   white-space: nowrap;
 }
 .gain {
@@ -369,14 +432,9 @@ h3 {
   min-width: 62px;
 }
 .empty {
-  display: grid;
-  place-items: center;
-  min-height: 42px;
   margin: 0;
-  background: color-mix(in srgb, var(--tint) 1.5%, transparent);
-  border: 1px dashed var(--panel-line);
-  border-radius: 8px;
-  color: var(--sub);
+  padding: 6px 0 2px;
+  color: var(--faint);
   font-size: 12.5px;
 }
 @media (max-width: 520px) {
@@ -386,7 +444,6 @@ h3 {
     grid-template-areas: "ic title title acts" "ic sub amt acts";
     column-gap: 8px;
     row-gap: 1px;
-    padding: 6px 2px 6px 8px;
   }
   .r > .ic {
     grid-area: ic;
@@ -410,14 +467,6 @@ h3 {
   .r > .acts {
     grid-area: acts;
     min-width: 0;
-  }
-  .drops {
-    flex-wrap: nowrap;
-    overflow: hidden;
-    white-space: nowrap;
-  }
-  .main b {
-    font-size: 13.5px;
   }
 }
 </style>

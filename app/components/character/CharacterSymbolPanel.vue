@@ -109,7 +109,7 @@ const totals = computed(() => {
 .list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
-  gap: 8px;
+  gap: 0 20px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -118,11 +118,8 @@ const totals = computed(() => {
   --tone: var(--purple);
   display: grid;
   gap: 6px;
-  padding: 8px 12px;
-  background: var(--panel);
-  border: 1px solid var(--panel-line);
-  border-left: 3px solid var(--tone);
-  border-radius: 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--panel-line);
 }
 .card.arcane {
   --tone: var(--api);
@@ -164,16 +161,12 @@ const totals = computed(() => {
   color: var(--gold);
 }
 .reachable {
-  margin-left: 4px;
-  padding: 0 6px;
-  background: color-mix(in srgb, var(--gain) 15%, transparent);
-  border: 1px solid var(--gain);
-  border-radius: 999px;
+  margin-left: 6px;
   color: var(--gain);
-  font-size: 11px;
+  font-size: 11.5px;
+  font-weight: 700;
 }
 .done {
   color: var(--gain);
-  font-family: var(--f-pixel);
 }
 </style>

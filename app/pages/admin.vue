@@ -29,7 +29,7 @@ useHead({ title: '운영 · 메이플스토리로그' })
 </script>
 
 <template>
-  <GameWindow class="fit" title="운영" sub="관리자만 볼 수 있어요" accent="purple" fill>
+  <GameWindow class="fit" title="운영" sub="관리자만 볼 수 있어요" fill>
     <p v-if="error || failure" class="form-error">{{ failure || errorMessage(error) }}</p>
     <template v-if="data">
       <div class="pause" :class="{ on: data.paused }">

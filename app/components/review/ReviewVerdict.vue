@@ -82,25 +82,20 @@ const cubeText = (n: number) => `${Math.round(Math.abs(n)).toLocaleString('ko-KR
   align-items: center;
   gap: 12px 24px;
   min-height: 112px;
-  padding: 16px 20px;
-  /* 이득·손해는 왼쪽 띠와 글자색으로만 알리고 바탕은 칠하지 않는다 */
-  background: var(--panel);
-  border: 1px solid var(--panel-line);
-  border-left: 4px solid var(--gain);
-  border-radius: 12px;
-}
-.verdict.loss {
-  border-left-color: var(--loss);
+  padding: 4px 0 20px;
+  /* 이득·손해는 글자색으로만 알린다 */
+  border-bottom: 1px solid var(--panel-line);
 }
 .say {
   margin: 0;
   font-family: var(--f-title);
-  font-size: 23px;
-  line-height: 1.45;
+  font-size: 26px;
+  letter-spacing: -0.03em;
+  line-height: 1.4;
 }
 .say em {
   color: var(--gain);
-  font-size: 32px;
+  font-size: 34px;
   font-style: normal;
 }
 .verdict.loss .say em {
@@ -123,38 +118,34 @@ const cubeText = (n: number) => `${Math.round(Math.abs(n)).toLocaleString('ko-KR
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 3px 10px;
-  border: 1px solid color-mix(in srgb, var(--gain) 50%, transparent);
-  border-radius: 999px;
-  color: var(--gain);
-  font-size: 12px;
+  color: var(--sub);
+  font-size: 12.5px;
   white-space: nowrap;
 }
 .sunday i {
   width: 7px;
   height: 7px;
-  background: var(--gain);
+  background: var(--gold);
   border-radius: 50%;
-  box-shadow: 0 0 6px var(--gain);
 }
 .splits {
   display: flex;
-  gap: 8px;
 }
 .splits span {
   display: grid;
-  padding: 4px 12px;
-  background: color-mix(in srgb, var(--tint) 3%, transparent);
-  border: 1px solid var(--panel-line);
-  border-radius: 8px;
+  padding: 0 0 0 18px;
   color: var(--sub);
-  font-size: 11.5px;
+  font-size: 12px;
   text-align: right;
+}
+.splits span + span {
+  margin-left: 18px;
+  border-left: 1px solid var(--panel-line);
 }
 .splits b {
   font-family: var(--f-title);
-  font-size: 18px;
-  font-weight: 400;
+  font-size: 22px;
+  letter-spacing: -0.02em;
 }
 .gain {
   color: var(--gain);
@@ -164,10 +155,10 @@ const cubeText = (n: number) => `${Math.round(Math.abs(n)).toLocaleString('ko-KR
 }
 .near {
   padding: 6px 12px;
-  background: none;
-  border: 1px solid color-mix(in srgb, var(--gain) 55%, transparent);
+  background: var(--win);
+  border: 1px solid var(--panel-line);
   border-radius: 8px;
-  color: var(--gain);
+  color: var(--text);
   font: inherit;
   font-size: 13px;
   cursor: pointer;
@@ -178,10 +169,6 @@ const cubeText = (n: number) => `${Math.round(Math.abs(n)).toLocaleString('ko-KR
 .side-skeleton {
   width: 220px;
   height: 52px;
-}
-.verdict.plain {
-  background: var(--panel);
-  border-color: var(--panel-line);
 }
 a.near {
   text-decoration: none;
@@ -196,10 +183,13 @@ a.near {
 }
 @media (max-width: 640px) {
   .say {
-    font-size: 19px;
+    font-size: 20px;
   }
   .say em {
     font-size: 26px;
+  }
+  .splits span:first-child {
+    padding-left: 0;
   }
 }
 </style>

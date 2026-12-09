@@ -7,7 +7,8 @@ useHead({ title: '명장 · 메이플스토리로그' })
 const ICONS = assetsByName(import.meta.glob<string>('~/assets/meister/*.png', { eager: true, import: 'default' }))
 const STORE_KEY = 'meister'
 const SAVE_DELAY_MS = 600
-const TONES = ['var(--exp)', 'var(--api)', 'var(--purple)']
+// 단계 구분은 강조색 한 가지의 진하기로만
+const TONES = ['var(--gold)', 'color-mix(in srgb, var(--gold) 55%, var(--page))', 'var(--tip-line)']
 
 const { me } = await useMe()
 const progress = ref<MeisterProgress>({ ...MEISTER_START })
@@ -66,7 +67,8 @@ function toggleHave(key: MeisterMaterialKey) {
 </script>
 
 <template>
-  <GameWindow class="fit" title="명장" sub="마이스터빌 장비제작 · Lv 100" fill>
+  <PageFrame class="fit" title="명장">
+    <template #actions><span>마이스터빌 장비제작 · Lv 100</span></template>
     <div class="meister">
       <section class="hero">
         <img :src="ICONS['npc-eisen']" alt="" class="npc">
@@ -116,15 +118,16 @@ function toggleHave(key: MeisterMaterialKey) {
 
       <p class="foot muted">출처: 인벤 웹진 명장 공략 · 나무위키 전문기술 · 공식 업데이트 722(하루 피로도). 회당 피로도는 블로그 수치라 추정이에요.</p>
     </div>
-  </GameWindow>
+  </PageFrame>
 </template>
 
 <style scoped>
 .meister {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
-  gap: 12px;
-  height: 100%;
+  gap: 18px;
+  flex: 1;
+  min-height: 0;
 }
 .muted {
   color: var(--sub);
@@ -139,10 +142,8 @@ img {
   grid-template-columns: auto auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 16px;
-  padding: 8px 18px;
-  background: radial-gradient(420px 140px at 0 50%, color-mix(in srgb, var(--gold) 18%, transparent), transparent 70%), var(--panel);
-  border: 1px solid var(--gold);
-  border-radius: 12px;
+  padding: 0 0 18px;
+  border-bottom: 1px solid var(--panel-line);
 }
 .npc {
   width: 44px;
@@ -155,12 +156,14 @@ img {
   font-size: 12.5px;
 }
 .d {
-  color: var(--gold);
-  font: 30px/1 var(--f-title);
+  color: var(--text);
+  font: 40px/1 var(--f-title);
+  letter-spacing: -0.04em;
 }
 .d small {
   color: var(--sub);
   font-size: 14px;
+  letter-spacing: 0;
 }
 .hero-skeleton {
   width: 220px;
@@ -186,10 +189,7 @@ img {
 }
 .reward {
   justify-self: start;
-  padding: 2px 10px;
-  background: color-mix(in srgb, var(--gold) 14%, transparent);
-  border: 1px solid var(--gold);
-  border-radius: 999px;
+  padding: 0;
   color: var(--gold);
   font-size: 12px;
   font-weight: 700;
@@ -200,24 +200,24 @@ img {
 }
 .facts div {
   display: grid;
-  padding: 0 14px;
+  padding: 0 22px;
   border-left: 1px solid var(--panel-line);
-  text-align: center;
+  text-align: left;
 }
 .facts dt {
   color: var(--sub);
-  font-size: 11.5px;
+  font-size: 12.5px;
 }
 .facts dd {
   margin: 0;
-  font: 19px var(--f-title);
+  font: 22px var(--f-title);
   font-variant-numeric: tabular-nums;
 }
 
 .main {
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  gap: 12px;
+  gap: 28px;
   min-height: 0;
 }
 
@@ -226,7 +226,7 @@ img {
 .side {
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
-  gap: 10px;
+  gap: 16px;
   min-height: 0;
 }
 .side > .panel:first-child {
@@ -235,6 +235,7 @@ img {
 }
 .foot {
   margin: 0;
+  color: var(--faint);
   font-size: 12px;
 }
 /* 낮은 화면에서는 여백과 글자를 줄여 한 화면에 담는다 */
@@ -243,7 +244,7 @@ img {
     gap: 8px;
   }
   .hero {
-    padding: 2px 16px;
+    padding: 0 0 12px;
   }
   .tips {
     gap: 2px;

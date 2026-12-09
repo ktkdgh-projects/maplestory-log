@@ -1,11 +1,10 @@
 <script setup lang="ts">
-withDefaults(defineProps<{ title: string, sub?: string, accent?: 'gold' | 'blue' | 'purple' | 'green' | 'red', fill?: boolean }>(), { accent: 'gold' })
+defineProps<{ title: string, sub?: string, fill?: boolean }>()
 </script>
 
 <template>
-  <section class="win" :class="[accent, { fill }]">
+  <section class="win" :class="{ fill }">
     <header class="win-t">
-      <span class="dot" aria-hidden="true" />
       <h2 class="ellipsis">{{ title }}</h2>
       <span v-if="sub || $slots.sub" class="win-sub ellipsis"><slot name="sub">{{ sub }}</slot></span>
     </header>
@@ -16,65 +15,43 @@ withDefaults(defineProps<{ title: string, sub?: string, accent?: 'gold' | 'blue'
 </template>
 
 <style scoped>
+/* 창: 제목줄 색·점·그라데이션 없이 얇은 선 하나로만 나눈 칸 */
 .win {
-  --accent: var(--gold);
   min-width: 0;
   overflow: hidden;
-  background:
-    radial-gradient(500px 160px at 0 0, color-mix(in srgb, var(--accent) 9%, transparent), transparent 70%),
-    var(--win);
-  border: 2px solid var(--win-line);
-  border-radius: 12px;
-  box-shadow: 0 0 0 2px var(--bar), 0 12px 32px rgb(0 0 0 / 0.28);
-  animation: rise-in 0.5s var(--ease-out) backwards;
-  transition: border-color var(--normal) ease;
+  background: var(--page);
+  border: 1px solid var(--win-line);
+  border-radius: 14px;
+  animation: rise-in 0.4s var(--ease-out) backwards;
 }
-.win:hover {
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--win-line));
-}
-.blue { --accent: var(--api); }
-.purple { --accent: var(--calc); }
-.green { --accent: var(--gain); }
-.red { --accent: var(--loss); }
 .win-t {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: 10px;
   min-width: 0;
-  padding: 9px 16px;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 22%, var(--title)), var(--title) 70%);
-  border-bottom: 2px solid var(--win-line);
-}
-.dot {
-  flex: none;
-  width: 10px;
-  height: 10px;
-  border-radius: 3px;
-  background: var(--accent);
-  box-shadow: 0 0 10px var(--accent);
+  padding: 16px 20px 4px;
 }
 .win-t h2 {
   min-width: 0;
   margin: 0;
-  color: var(--accent);
+  color: var(--text);
   font-family: var(--f-title);
-  font-size: 21px;
-  font-weight: 400;
+  font-size: 17px;
+  letter-spacing: -0.02em;
 }
 .win-sub {
   flex-shrink: 1;
   min-width: 0;
   margin-left: auto;
   color: var(--sub);
-  font-family: var(--f-title);
-  font-size: 15px;
+  font-size: 13px;
 }
 .win-b {
   display: grid;
   align-content: start;
   gap: 14px;
   min-width: 0;
-  padding: 16px;
+  padding: 12px 20px 18px;
 }
 .fill {
   display: flex;
@@ -90,6 +67,12 @@ withDefaults(defineProps<{ title: string, sub?: string, accent?: 'gold' | 'blue'
 @media (max-width: 480px) {
   .win-sub {
     display: none;
+  }
+  .win-t {
+    padding: 14px 14px 2px;
+  }
+  .win-b {
+    padding: 10px 14px 14px;
   }
 }
 </style>

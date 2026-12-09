@@ -109,7 +109,7 @@ const at = (weeks: number | null) => `${props.goal.plain ? Math.min((weeks ?? 0)
   cursor: pointer;
 }
 .link:hover {
-  color: var(--api);
+  color: var(--text);
 }
 .plan {
   display: grid;
@@ -121,10 +121,8 @@ const at = (weeks: number | null) => `${props.goal.plain ? Math.min((weeks ?? 0)
 .timeline {
   display: grid;
   gap: 8px;
-  padding: 12px;
-  background: var(--panel);
-  border: 1px solid var(--panel-line);
-  border-radius: 12px;
+  padding: 0 0 14px;
+  border-bottom: 1px solid var(--panel-line);
 }
 .chips {
   display: flex;
@@ -132,19 +130,17 @@ const at = (weeks: number | null) => `${props.goal.plain ? Math.min((weeks ?? 0)
   gap: 4px;
 }
 .chip {
-  padding: 1px 9px;
-  background: var(--bar);
-  border: 1px solid var(--panel-line);
-  border-radius: 999px;
+  padding: 0;
   color: var(--sub);
-  font-size: 12px;
+  font-size: 12.5px;
 }
 .mini-seg {
   display: inline-flex;
-  overflow: hidden;
-  background: var(--bar);
+  gap: 2px;
+  padding: 2px;
+  background: var(--sunk);
   border: 1px solid var(--panel-line);
-  border-radius: 7px;
+  border-radius: 8px;
 }
 .mini-seg.wide {
   display: flex;
@@ -156,18 +152,16 @@ const at = (weeks: number | null) => `${props.goal.plain ? Math.min((weeks ?? 0)
   padding: 3px 10px;
   background: none;
   border: 0;
-  border-right: 1px solid var(--panel-line);
+  border-radius: 6px;
   color: var(--sub);
   font: inherit;
   font-size: 12.5px;
   cursor: pointer;
 }
-.mini-seg button:last-child {
-  border-right: 0;
-}
 .mini-seg button[aria-pressed="true"] {
-  background: var(--api);
-  color: var(--bar);
+  background: var(--win);
+  box-shadow: 0 0 0 1px var(--tip-line);
+  color: var(--text);
   font-weight: 700;
 }
 .inputs {
@@ -176,6 +170,7 @@ const at = (weeks: number | null) => `${props.goal.plain ? Math.min((weeks ?? 0)
   gap: 10px;
   min-height: 0;
   overflow-y: auto;
+  padding-right: 10px;
 }
 .t {
   font: 16px var(--f-title);
@@ -194,9 +189,9 @@ const at = (weeks: number | null) => `${props.goal.plain ? Math.min((weeks ?? 0)
   width: 96px;
   min-height: 32px;
   padding: 0 8px;
-  background: var(--bar);
+  background: var(--sunk);
   border: 1px solid var(--panel-line);
-  border-radius: 6px;
+  border-radius: 8px;
   color: var(--text);
   font: inherit;
   text-align: right;
@@ -211,12 +206,11 @@ const at = (weeks: number | null) => `${props.goal.plain ? Math.min((weeks ?? 0)
   font-size: 13px;
 }
 .total b {
-  color: var(--api);
+  color: var(--text);
   font: 24px var(--f-title);
 }
-.booster {
-  background: linear-gradient(135deg, color-mix(in srgb, var(--calc) 15%, transparent), transparent 70%), var(--panel) !important;
-  border-color: var(--calc) !important;
+.booster .t {
+  color: var(--gold);
 }
 .stepper {
   display: flex;
@@ -227,7 +221,7 @@ const at = (weeks: number | null) => `${props.goal.plain ? Math.min((weeks ?? 0)
 .stepper button {
   width: 36px;
   height: 36px;
-  background: var(--bar);
+  background: var(--sunk);
   border: 1px solid var(--panel-line);
   border-radius: 8px;
   color: var(--text);
@@ -240,7 +234,7 @@ const at = (weeks: number | null) => `${props.goal.plain ? Math.min((weeks ?? 0)
 }
 .stepper b {
   min-width: 64px;
-  color: var(--calc);
+  color: var(--text);
   font: 30px var(--f-title);
   text-align: center;
 }
@@ -252,6 +246,7 @@ const at = (weeks: number | null) => `${props.goal.plain ? Math.min((weeks ?? 0)
   gap: 14px !important;
   min-height: 0;
   overflow-y: auto;
+  padding-right: 10px;
 }
 .tl-head {
   display: flex;
@@ -285,8 +280,7 @@ const at = (weeks: number | null) => `${props.goal.plain ? Math.min((weeks ?? 0)
   right: 0;
   height: 6px;
   transform: translateY(-50%);
-  background: var(--bar);
-  border: 1px solid var(--panel-line);
+  background: var(--sunk);
   border-radius: 999px;
 }
 .tl-fill {
@@ -300,7 +294,7 @@ const at = (weeks: number | null) => `${props.goal.plain ? Math.min((weeks ?? 0)
   transition: width var(--normal) var(--ease-out);
 }
 .track.boosted .tl-fill {
-  background: var(--calc);
+  background: var(--gold);
 }
 .mark {
   position: absolute;
@@ -310,7 +304,7 @@ const at = (weeks: number | null) => `${props.goal.plain ? Math.min((weeks ?? 0)
   width: 30px;
   height: 30px;
   transform: translate(-50%, -50%);
-  background: var(--panel);
+  background: var(--page);
   border: 1px solid var(--panel-line);
   border-radius: 50%;
   transition: left var(--normal) var(--ease-out);
@@ -329,7 +323,7 @@ const at = (weeks: number | null) => `${props.goal.plain ? Math.min((weeks ?? 0)
   font: 18px var(--f-title);
 }
 .track.boosted .t-end b {
-  color: var(--calc);
+  color: var(--gold);
 }
 .t-end small {
   color: var(--sub);

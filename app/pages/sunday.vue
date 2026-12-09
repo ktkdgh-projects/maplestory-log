@@ -15,7 +15,6 @@ const history = computed(() => {
   return preview.value && data.value?.current ? [data.value.current, ...list] : list
 })
 const lastWeek = computed(() => (current.value ? null : history.value[0] ?? null))
-const olderHistory = computed(() => (current.value ? history.value : history.value.slice(1)))
 
 watch(() => current.value?.id, (id) => {
   if (id) markSundaySeen(id)
@@ -73,156 +72,94 @@ function status(n: SundayNotice) {
   if (end > now.value) return { label: '오늘 진행 중', tone: 'live', left: `끝까지 ${leftText(end - now.value)}` }
   return { label: '끝남', tone: 'done', left: '' }
 }
-const showLastWeek = ref(false)
+// 오른쪽에 크게 볼 공지. 고르지 않았으면 이번 주(없으면 가장 최근) 공지
+const notices = computed(() => (current.value ? [current.value, ...history.value] : history.value))
+const pickedId = ref<number | null>(null)
+const picked = computed(() => notices.value.find(n => n.id === pickedId.value) ?? notices.value[0] ?? null)
+const effectText = (n: SundayNotice) => (n.effects ?? []).map(key => SUNDAY_STARFORCE_EFFECTS.find(e => e.key === key)?.label).filter(Boolean).join(' · ')
 </script>
 
 <template>
-  <GameWindow class="fit" title="썬데이 메이플" sub="넥슨 이벤트 공지에서 자동으로 가져와요" accent="green" fill>
-    <div class="sunday">
-      <div v-if="error && !data" class="form-error retry">
-        <span>{{ errorMessage(error) }}</span>
-        <button type="button" class="btn ghost compact" :disabled="pending" @click="refresh()">다시 불러오기</button>
-      </div>
-      <!-- 브라우저에서만 받아서 처음엔 data가 비어 있다. 그동안 자리를 잡아 둔다 -->
-      <div v-else-if="!data" class="skeleton hero-skel" />
+  <PageFrame class="fit" title="썬데이 메이플">
+    <template #actions><span class="src">넥슨 이벤트 공지에서 자동으로 가져와요 · {{ data ? timeText(data.checkedAt) : '' }} 확인</span></template>
+    <div v-if="error && !data" class="form-error retry">
+      <span>{{ errorMessage(error) }}</span>
+      <button type="button" class="btn ghost compact" :disabled="pending" @click="refresh()">다시 불러오기</button>
+    </div>
+    <!-- 브라우저에서만 받아서 처음엔 data가 비어 있다. 그동안 자리를 잡아 둔다 -->
+    <div v-else-if="!data" class="skeleton hero-skel" />
 
-      <template v-else>
-        <section v-if="current" class="current">
-          <header class="head">
-            <span class="badge" :class="status(current).tone">{{ status(current).label }}</span>
-            <h3>{{ dayText(current.start) }} {{ current.title }}</h3>
-            <span class="muted small">{{ [status(current).left, `${timeText(current.publishedAt)} 발표`].filter(Boolean).join(' · ') }}</span>
-            <a :href="current.url" target="_blank" rel="noopener" class="origin">공지 원문 →</a>
-          </header>
-          <div v-if="current.effects?.length" class="effects">
-            <span class="muted small">스타포스 효과</span>
-            <span v-for="key in current.effects" :key="key" class="effect">{{ SUNDAY_STARFORCE_EFFECTS.find(e => e.key === key)?.label }}</span>
-            <NuxtLink to="/calc/starforce" class="origin">계산기에서 이 효과로 보기 →</NuxtLink>
-          </div>
-          <!-- 공지를 보고 강화한 결과를 바로 옆에서 본다 -->
-          <div class="with-settle">
-            <div class="poster-box">
-              <img v-if="current.image" :src="current.image" :alt="`${current.title} 이벤트 내용`" class="poster">
-              <p v-else class="muted">공지에 이미지가 없어요. 원문에서 확인해 주세요.</p>
-            </div>
-            <div class="side">
-              <ReviewSundaySettle :notice="current" live />
-              <section v-if="olderHistory.length" class="history">
-                <h4>지난 썬데이</h4>
-                <ul>
-                  <li v-for="n in olderHistory" :key="n.id">
-                    <a :href="n.url" target="_blank" rel="noopener" class="past">
-                      <img v-if="n.image" :src="n.image" alt="" loading="lazy">
-                      <span>{{ dayText(n.start) }}</span>
-                    </a>
-                  </li>
-                </ul>
-              </section>
-              <p v-if="!current" class="muted small note">처음 확인한 공지부터 모아요. {{ timeText(data.checkedAt) }} 확인</p>
-            </div>
-          </div>
+    <div v-else class="sunday">
+      <!-- 왼쪽: 이번 주 상태 · 결산 · 지난 썬데이 목록 -->
+      <div class="left">
+        <section v-if="current" class="now">
+          <span class="badge" :class="status(current).tone">{{ status(current).label }}</span>
+          <h2 class="when">{{ dayText(current.start) }}<small>{{ current.title }}</small></h2>
+          <p class="count">{{ [status(current).left, `${timeText(current.publishedAt)} 발표`].filter(Boolean).join(' · ') }}</p>
+          <p v-if="current.effects?.length" class="effects">
+            <b>스타포스</b> {{ effectText(current) }}
+            <NuxtLink to="/calc/starforce" class="origin">계산기 →</NuxtLink>
+          </p>
+        </section>
+        <section v-else class="now">
+          <span class="badge soon">발표 전</span>
+          <h2 class="when">{{ dayText(nextSunday) }}<small>썬데이 메이플을 기다리는 중</small></h2>
+          <p class="count">
+            <template v-if="!announceLate">보통 <b>{{ dayText(expectedAnnounce) }} 오전 10시</b> · <b class="gold">{{ leftText(expectedAnnounce - now) }}</b> 남음</template>
+            <template v-else>발표 시각이 지났어요 · <b class="gold">곧 올라와요</b></template>
+            <HoverInfo title="발표 날" align="left" below class="rule-info">
+              <i class="tip" aria-label="발표 날 안내">i</i>
+              <template #info>
+                <span>금요일이 공휴일이면 목요일, 목·금이 다 공휴일이면 수요일 오전 10시에 올라와요.</span>
+                <span>올라오면 이 화면이 바로 바뀌어요.</span>
+              </template>
+            </HoverInfo>
+          </p>
         </section>
 
-        <!-- 일요일이 지나고 다음 발표 전까지 -->
-        <section v-else class="waiting">
-          <div class="wait-card">
-            <span class="sun deco" aria-hidden="true" />
-            <div class="wait-text">
-              <span class="badge soon">발표 전</span>
-              <h3>{{ dayText(nextSunday) }} 썬데이 메이플을 기다리는 중</h3>
-              <p v-if="!announceLate" class="muted">보통 <b>{{ dayText(expectedAnnounce) }} 오전 10시</b>에 올라와요 · <b class="gold">{{ leftText(expectedAnnounce - now) }}</b> 남음</p>
-              <p v-else class="muted">발표 시각이 지났어요. <b class="gold">곧 올라와요</b> · 5분마다 확인 중</p>
-              <p class="muted small">금요일이 공휴일이면 목요일, 목·금이 다 공휴일이면 수요일 오전 10시에 올라와요. 올라오면 이 화면이 바로 바뀌어요.</p>
-            </div>
-          </div>
+        <ReviewSundaySettle v-if="current" :notice="current" live class="settle" />
+        <ReviewSundaySettle v-else-if="lastWeek" :notice="lastWeek" :live="false" class="settle" />
 
-          <ReviewSundaySettle v-if="lastWeek" :notice="lastWeek" :live="false" class="last-settle" />
-
-          <div v-if="lastWeek" class="last">
-            <button type="button" class="last-head" :aria-expanded="showLastWeek" @click="showLastWeek = !showLastWeek">
-              <img v-if="lastWeek.image" :src="lastWeek.image" alt="" class="last-thumb">
-              <span class="last-text"><small>지난주 썬데이</small><b>{{ dayText(lastWeek.start) }} {{ lastWeek.title }}</b></span>
-              <span class="caret" aria-hidden="true">{{ showLastWeek ? '접기 ▴' : '펼쳐 보기 ▾' }}</span>
-            </button>
-            <div v-if="lastWeek.image" class="expand" :class="{ open: showLastWeek }">
-              <div class="expand-in">
-                <img :src="lastWeek.image" :alt="`${lastWeek.title} 이벤트 내용`" class="poster" loading="lazy">
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section v-if="!current && olderHistory.length" class="history">
-          <h4>지난 썬데이</h4>
-          <ul>
-            <li v-for="n in olderHistory" :key="n.id">
-              <a :href="n.url" target="_blank" rel="noopener" class="past">
-                <img v-if="n.image" :src="n.image" alt="" loading="lazy">
-                <span>{{ dayText(n.start) }}</span>
-              </a>
+        <section class="list-sec">
+          <h3>썬데이 기록 <small>{{ notices.length }}개</small></h3>
+          <ul class="list">
+            <li v-for="n in notices" :key="n.id">
+              <button type="button" class="item" :class="{ on: picked?.id === n.id }" :aria-pressed="picked?.id === n.id" @click="pickedId = n.id">
+                <img v-if="n.image" :src="n.image" alt="" loading="lazy" class="thumb">
+                <span v-else class="thumb none" />
+                <span class="item-text">
+                  <b>{{ dayText(n.start) }}<em v-if="n.id === current?.id">이번 주</em></b>
+                  <small>{{ effectText(n) || n.title }}</small>
+                </span>
+              </button>
             </li>
+            <li v-if="!notices.length" class="empty muted small">아직 모은 공지가 없어요</li>
           </ul>
         </section>
-        <p class="muted small note">처음 확인한 공지부터 모아요. {{ timeText(data.checkedAt) }} 확인</p>
-      </template>
+      </div>
+
+      <!-- 오른쪽: 고른 공지 그림을 그대로 크게 -->
+      <section class="viewer">
+        <header v-if="picked" class="viewer-h">
+          <h3>{{ dayText(picked.start) }} {{ picked.title }}</h3>
+          <a :href="picked.url" target="_blank" rel="noopener" class="origin">공지 원문 ↗</a>
+        </header>
+        <div class="poster-scroll">
+          <img v-if="picked?.image" :key="picked.id" :src="picked.image" :alt="`${picked.title} 이벤트 내용`" class="poster">
+          <p v-else-if="picked" class="muted">공지에 이미지가 없어요. 원문에서 확인해 주세요.</p>
+        </div>
+      </section>
     </div>
-  </GameWindow>
+  </PageFrame>
 </template>
 
 <style scoped>
-.sunday {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 20px;
-  min-height: 0;
+.src {
+  color: var(--sub);
+  font-size: 13px;
 }
 .hero-skel {
-  height: 420px;
-}
-.current {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-  min-height: 0;
-}
-.head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 8px 12px;
-}
-h3 {
-  margin: 0;
-  color: var(--gain);
-  font-family: var(--f-title);
-  font-size: 24px;
-  font-weight: 400;
-}
-.badge {
-  padding: 2px 10px;
-  border: 1px solid;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-.badge.live {
-  background: color-mix(in srgb, var(--gain) 15%, transparent);
-  color: var(--gain);
-}
-.badge.soon {
-  background: color-mix(in srgb, var(--gold) 12%, transparent);
-  color: var(--gold);
-}
-.badge.done {
-  color: var(--sub);
-}
-.sunday .small {
-  font-size: 12px;
+  height: 220px;
 }
 .retry {
   display: flex;
@@ -231,242 +168,263 @@ h3 {
   justify-content: space-between;
   gap: 8px;
 }
-.expand {
+/* 왼쪽 목록 기둥 · 오른쪽 그림 */
+.sunday {
   display: grid;
-  grid-template-rows: 0fr;
-  width: 100%;
-  opacity: 0;
-  transition: grid-template-rows var(--normal) var(--ease-out), opacity var(--normal) ease;
-}
-.expand.open {
-  grid-template-rows: 1fr;
-  opacity: 1;
-}
-.expand-in {
-  display: grid;
-  justify-items: center;
+  flex: 1;
+  grid-template-columns: 380px minmax(0, 1fr);
   min-height: 0;
-  overflow: hidden;
 }
-.gold {
-  color: var(--gold);
+.left {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-height: 0;
+  padding-right: 28px;
+  border-right: 1px solid var(--panel-line);
 }
-.origin {
-  color: var(--api);
-  font-size: 13px;
-  text-decoration: none;
+.viewer {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  min-height: 0;
+  padding-left: 28px;
 }
-.origin:hover {
-  text-decoration: underline;
+.now {
+  display: grid;
+  gap: 6px;
 }
-.effects {
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--sub);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.badge::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--faint);
+}
+.badge.soon::before,
+.badge.live::before {
+  background: var(--gold);
+}
+.badge.live {
+  color: var(--text);
+}
+.when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: 0;
+  font-family: var(--f-title);
+  font-size: 40px;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+}
+.when small {
+  color: var(--sub);
+  font-size: 16px;
+  letter-spacing: -0.02em;
+}
+.count {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  gap: 6px 8px;
+  gap: 4px;
+  margin: 0;
+  color: var(--sub);
+  font-size: 13.5px;
 }
-.effect {
-  padding: 2px 10px;
-  background: color-mix(in srgb, var(--gold) 12%, transparent);
-  border: 1px solid color-mix(in srgb, var(--gold) 50%, transparent);
-  border-radius: 999px;
+.count b {
+  color: var(--text);
+}
+.gold,
+.count b.gold {
   color: var(--gold);
+}
+.rule-info {
+  display: inline-grid;
+  margin-left: 2px;
+}
+.tip {
+  display: inline-grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border: 1px solid var(--tip-line);
+  border-radius: 50%;
+  color: var(--faint);
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 700;
+  cursor: help;
+}
+.effects {
+  margin: 0;
+  color: var(--text);
+  font-size: 13px;
+}
+.effects b {
+  margin-right: 6px;
+  color: var(--sub);
+}
+.origin {
+  margin-left: 8px;
+  color: var(--sub);
   font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
 }
-.poster {
-  width: 100%;
-  max-width: 876px;
-  height: auto;
-  border: 1px solid var(--panel-line);
-  border-radius: 12px;
+.origin:hover {
+  color: var(--text);
 }
-.with-settle {
-  display: grid;
+.settle {
+  padding-top: 18px;
+  border-top: 1px solid var(--panel-line);
+}
+.list-sec {
+  display: flex;
   flex: 1;
-  grid-template-columns: minmax(0, 876px) 300px;
-  justify-content: center;
-  align-items: start;
-  gap: 16px;
-  width: 100%;
+  flex-direction: column;
+  gap: 10px;
   min-height: 0;
+  padding-top: 18px;
+  border-top: 1px solid var(--panel-line);
 }
-.side {
+.list-sec h3 {
+  margin: 0;
+  font-family: var(--f-title);
+  font-size: 15px;
+}
+.list-sec h3 small {
+  margin-left: 6px;
+  color: var(--faint);
+  font-family: var(--f-body);
+  font-size: 12px;
+  font-weight: 500;
+}
+/* 지난 썬데이를 쭉 내려 보는 목록. 막대가 글자에 붙지 않게 여백을 둔다 */
+.list {
   display: grid;
   align-content: start;
-  gap: 16px;
+  gap: 4px;
+  min-height: 0;
+  margin: 0 -12px 0 0;
+  padding: 0 12px 0 0;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-width: thin;
 }
-.side .history ul {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.last-settle {
-  width: 100%;
-  max-width: 876px;
-}
-/* 넓은 화면은 한 화면에 맞추고, 긴 공지 그림과 오른쪽 열만 칸 안에서 스크롤한다 */
-@media (min-width: 1100px) and (min-height: 700px) {
-  .sunday {
-    overflow-y: auto;
-  }
-  .sunday:has(.current) {
-    overflow: hidden;
-  }
-  .with-settle {
-    align-items: stretch;
-  }
-  .poster-box,
-  .side {
-    min-height: 0;
-    overflow-y: auto;
-    scrollbar-width: thin;
-  }
-}
-@media (max-width: 1100px) {
-  .with-settle {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-.waiting {
-  display: grid;
-  justify-items: center;
-  gap: 16px;
-}
-.wait-card {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  width: 100%;
-  max-width: 876px;
-  padding: 28px 32px;
-  background: linear-gradient(135deg, color-mix(in srgb, var(--gain) 10%, transparent), color-mix(in srgb, var(--gold) 6%, transparent) 60%, transparent);
-  border: 1px solid color-mix(in srgb, var(--gain) 35%, transparent);
-  border-radius: 16px;
-}
-.sun {
-  flex: none;
-  width: 72px;
-  height: 72px;
-  background: radial-gradient(circle at 50% 50%, #ffe27a 0 45%, rgb(255 226 122 / 0.25) 46% 70%, transparent 71%);
-  border-radius: 50%;
-  box-shadow: 0 0 36px rgb(255 214 90 / 0.42);
-  animation: rise 2s ease-in-out 1;
-}
-@keyframes rise {
-  50% { transform: translateY(-4px); }
-}
-.wait-text {
-  display: grid;
-  justify-items: start;
-  gap: 6px;
-}
-.wait-text p {
-  margin: 0;
-}
-.wait-text b {
-  color: var(--text);
-}
-.last {
-  display: grid;
-  justify-items: center;
-  gap: 12px;
-  width: 100%;
-  max-width: 876px;
-}
-.last-head {
+.item {
   display: flex;
   align-items: center;
   gap: 12px;
   width: 100%;
-  padding: 10px 14px;
-  background: var(--panel);
-  border: 1px solid var(--panel-line);
-  border-radius: 12px;
-  color: var(--text);
+  padding: 6px;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
+  transition: background var(--fast) ease, border-color var(--fast) ease;
 }
-.last-head:hover {
-  border-color: var(--tip-line);
+.item:hover {
+  background: var(--win);
 }
-.last-thumb {
-  width: 56px;
-  height: 56px;
+.item.on {
+  background: var(--win);
+  border-color: color-mix(in srgb, var(--gold) 60%, var(--panel-line));
+}
+.thumb {
+  flex: none;
+  width: 72px;
+  height: 42px;
+  border-radius: 7px;
   object-fit: cover;
   object-position: top;
-  border-radius: 8px;
 }
-.last-text {
+.thumb.none {
+  background: var(--sunk);
+}
+.item-text {
   display: grid;
-  flex: 1;
+  min-width: 0;
 }
-.last-text small {
+.item-text b {
+  font-size: 14px;
+}
+.item-text em {
+  margin-left: 6px;
+  color: var(--gold);
+  font-size: 11.5px;
+  font-style: normal;
+}
+.item-text small {
+  overflow: hidden;
   color: var(--sub);
   font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
-.last-text b {
-  font-family: var(--f-title);
-  font-size: 17px;
-  font-weight: 400;
+.empty {
+  padding: 12px 6px;
 }
-.caret {
-  min-width: 5.5em;
-  color: var(--sub);
-  text-align: right;
-  font-size: 13px;
-}
-.history {
-  display: grid;
+.viewer-h {
+  display: flex;
+  align-items: baseline;
   gap: 10px;
 }
-h4 {
+.viewer-h h3 {
   margin: 0;
-  color: var(--sub);
   font-family: var(--f-title);
   font-size: 17px;
-  font-weight: 400;
 }
-.history ul {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.viewer-h .origin {
+  margin-left: auto;
 }
-.past {
-  display: grid;
-  gap: 4px;
-  color: var(--sub);
-  font-size: 13px;
-  text-align: center;
-  text-decoration: none;
+.poster-scroll {
+  flex: 1;
+  min-height: 0;
+  padding-right: 12px;
+  overflow-y: auto;
+  scrollbar-width: thin;
 }
-.past img {
+.poster {
+  display: block;
   width: 100%;
-  aspect-ratio: 1;
-  object-fit: cover;
-  object-position: top;
-  border: 1px solid var(--panel-line);
-  border-radius: 8px;
-  transition: border-color var(--fast) ease;
+  max-width: 880px;
+  height: auto;
+  margin: 0 auto;
+  border-radius: 12px;
 }
-.past:hover img {
-  border-color: var(--gain);
-}
-.note {
-  margin: 0;
-  text-align: right;
+@media (max-width: 1000px) {
+  .sunday {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .left {
+    padding-right: 0;
+    border-right: 0;
+  }
+  .list {
+    max-height: 320px;
+  }
+  .viewer {
+    padding-left: 0;
+  }
 }
 @media (max-width: 640px) {
-  .wait-card {
-    flex-direction: column;
-    align-items: flex-start;
-    padding: 20px;
-  }
-  .sun {
-    width: 52px;
-    height: 52px;
+  .when {
+    font-size: 32px;
   }
 }
 </style>

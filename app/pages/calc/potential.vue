@@ -120,7 +120,8 @@ const goalText = computed(() => `${POTENTIAL_GRADES[from.value]}${to.value > fro
 </script>
 
 <template>
-  <GameWindow class="fit" title="잠재 기대값" sub="공식 확률표로 계산" accent="purple" fill>
+  <PageFrame class="fit" title="잠재 기대값">
+    <template #actions><span>공식 확률표로 계산</span></template>
     <div class="calc-layout">
       <form class="calc-inputs" @submit.prevent novalidate>
         <section class="calc-section">
@@ -216,7 +217,7 @@ const goalText = computed(() => `${POTENTIAL_GRADES[from.value]}${to.value > fro
                 />
               </div>
             </div>
-            <p class="calc-hint">{{ ordered ? '고른 옵션이 그 줄에 그대로 떠야 해요.' : '고른 옵션이 세 줄 중 어디에든 뜨면 돼요.' }} 비운 칸은 아무 옵션이나 괜찮다는 뜻이에요.</p>
+            <div class="calc-hint hint-row">비운 칸은 아무 옵션이나 <HoverInfo title="직접 조합" align="left"><span class="tip-i">ⓘ</span><template #info><span>{{ ordered ? '고른 옵션이 그 줄에 그대로 떠야 해요.' : '고른 옵션이 세 줄 중 어디에든 뜨면 돼요.' }} 비운 칸은 아무 옵션이나 괜찮다는 뜻이에요.</span></template></HoverInfo></div>
           </template>
         </section>
       </form>
@@ -225,10 +226,16 @@ const goalText = computed(() => `${POTENTIAL_GRADES[from.value]}${to.value > fro
         <p class="calc-goal"><b>{{ part }}</b> · Lv.{{ level }} · {{ additional ? '에디셔널' : '윗잠' }} {{ method.label }}<br><span>{{ goalText }}</span></p>
 
         <template v-if="plan">
-          <p class="calc-say">
-            보통 <em>{{ withMeso(plan.mean.tries, plan.mean.meso) }}</em> 들어요.<br>
-            <span class="s2">절반은 <em>{{ withMeso(plan.p50.tries, plan.p50.meso) }}</em> 안에 끝나고, 운이 나쁘면(10%) <em class="bad">{{ withMeso(plan.p90.tries, plan.p90.meso) }}</em>까지 들어요.</span>
-          </p>
+          <div class="calc-hero">
+            <div class="calc-hero-n">
+              <small>보통 드는 {{ plan.mean.meso === null ? '횟수' : '횟수 · 메소' }}</small>
+              <b>{{ count(plan.mean.tries) }}<template v-if="plan.mean.meso !== null"><span>·</span>{{ formatShortNumber(plan.mean.meso) }}</template></b>
+            </div>
+            <dl class="calc-hero-side">
+              <div><dt>절반은 이 안에</dt><dd>{{ withMeso(plan.p50.tries, plan.p50.meso) }}</dd></div>
+              <div><dt>운이 나쁘면 (10%)</dt><dd>{{ withMeso(plan.p90.tries, plan.p90.meso) }}</dd></div>
+            </dl>
+          </div>
           <div v-if="plan.tierTries && plan.optionTries" class="split">
             <span class="calc-caption">어디에 몇 번 쓰는지 (평균)</span>
             <div class="stack">
@@ -236,14 +243,14 @@ const goalText = computed(() => `${POTENTIAL_GRADES[from.value]}${to.value > fro
               <div :style="{ flex: plan.optionTries, ...gradeStyle(to) }">옵션 맞추기 {{ count(plan.optionTries) }}</div>
             </div>
           </div>
-          <div class="hist-wrap">
+          <div class="calc-hist-wrap">
             <span class="calc-caption">2만 번 해 보면 끝날 때까지 누르는 횟수</span>
-            <div class="hist">
+            <div class="calc-hist">
               <i v-for="(b, i) in plan.histogram.bins" :key="i" :class="{ over: (i + 0.5) / plan.histogram.bins.length * plan.histogram.max > plan.p90.tries }" :style="{ height: `${(b / Math.max(...plan.histogram.bins)) * 100}%` }" />
               <span class="marker" :class="{ flip: histAt(plan.p50.tries) > 0.7 }" :style="{ left: `${histAt(plan.p50.tries) * 100}%` }"><span>절반 {{ count(plan.p50.tries) }}</span></span>
-              <span class="marker m90" :class="{ flip: histAt(plan.p90.tries) > 0.7 }" :style="{ left: `${histAt(plan.p90.tries) * 100}%` }"><span>10% {{ count(plan.p90.tries) }}</span></span>
+              <span class="marker" :class="{ flip: histAt(plan.p90.tries) > 0.7 }" :style="{ left: `${histAt(plan.p90.tries) * 100}%` }"><span>10% {{ count(plan.p90.tries) }}</span></span>
             </div>
-            <div class="axis"><span>1번</span><span>{{ count(Math.round(plan.histogram.max / 2)) }}</span><span>{{ count(plan.histogram.max) }}+</span></div>
+            <div class="calc-axis"><span>1번</span><span>{{ count(Math.round(plan.histogram.max / 2)) }}</span><span>{{ count(plan.histogram.max) }}+</span></div>
           </div>
 
           <div class="calc-nums">
@@ -261,7 +268,7 @@ const goalText = computed(() => `${POTENTIAL_GRADES[from.value]}${to.value > fro
         </div>
       </section>
     </div>
-  </GameWindow>
+  </PageFrame>
 </template>
 
 <style scoped>
@@ -275,15 +282,17 @@ const goalText = computed(() => `${POTENTIAL_GRADES[from.value]}${to.value > fro
 .grade-chips {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
+  gap: 2px;
+  padding: 3px;
+  background: var(--sunk);
+  border: 1px solid var(--panel-line);
+  border-radius: 9px;
 }
 .grade-chips .calc-chip {
   padding: 0;
   color: color-mix(in srgb, var(--grade) 70%, var(--sub));
 }
 .calc-chip.grade[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--grade) 16%, transparent);
-  border-color: var(--grade);
   color: var(--grade);
 }
 .combo {
@@ -308,9 +317,9 @@ const goalText = computed(() => `${POTENTIAL_GRADES[from.value]}${to.value > fro
   font-weight: 700;
 }
 .combo-no.on {
-  background: color-mix(in srgb, var(--gold) 12%, transparent);
+  background: var(--gold);
   border-color: var(--gold);
-  color: var(--gold);
+  color: var(--on-gold);
 }
 .half {
   max-width: 50%;
@@ -336,72 +345,30 @@ const goalText = computed(() => `${POTENTIAL_GRADES[from.value]}${to.value > fro
 }
 .stack {
   display: flex;
+  gap: 3px;
   overflow: hidden;
-  height: 28px;
-  border-radius: 8px;
-  color: var(--on-accent);
+  height: 26px;
+  color: var(--text);
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 700;
 }
 .stack div {
   display: grid;
   place-items: center;
   min-width: 0;
   overflow: hidden;
-  background: var(--grade);
+  background: color-mix(in srgb, var(--grade) 22%, var(--win));
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--grade) 50%, transparent);
   white-space: nowrap;
 }
-.hist-wrap {
-  display: grid;
+.hint-row {
+  display: flex;
+  align-items: center;
   gap: 6px;
 }
-.hist {
-  position: relative;
-  display: flex;
-  align-items: flex-end;
-  gap: 3px;
-  height: 96px;
-  margin-top: 18px;
-  padding: 0 4px;
-  border-bottom: 1px solid var(--tip-line);
-}
-.hist i {
-  flex: 1;
-  background: color-mix(in srgb, var(--calc) 55%, transparent);
-  border-radius: 3px 3px 0 0;
-}
-.hist i.over {
-  background: color-mix(in srgb, var(--loss) 45%, transparent);
-}
-.marker {
-  position: absolute;
-  top: -6px;
-  bottom: 0;
-  border-left: 2px dashed var(--gold);
-}
-.marker span {
-  position: absolute;
-  top: -16px;
-  left: 4px;
-  color: var(--gold);
-  font-size: 11px;
-  white-space: nowrap;
-}
-.marker.flip span {
-  right: 4px;
-  left: auto;
-}
-.marker.m90 {
-  border-color: var(--loss);
-}
-.marker.m90 span {
-  color: var(--loss);
-}
-.axis {
-  display: flex;
-  justify-content: space-between;
-  color: var(--tip-line);
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
+.tip-i {
+  color: var(--faint);
+  cursor: help;
 }
 </style>

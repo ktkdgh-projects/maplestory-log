@@ -105,7 +105,7 @@ const lootTotal = (boss: MesoHistoryBoss | undefined) => (boss?.loot ?? []).redu
   cursor: pointer;
 }
 .cg-head:hover {
-  background: color-mix(in srgb, var(--c) 7%, transparent);
+  background: color-mix(in srgb, var(--win) 70%, transparent);
 }
 .cg-name {
   display: flex;
@@ -205,7 +205,7 @@ const lootTotal = (boss: MesoHistoryBoss | undefined) => (boss?.loot ?? []).redu
   justify-self: center;
   width: 6px;
   height: 6px;
-  background: var(--c);
+  background: var(--faint);
   border-radius: 50%;
 }
 .child-label {

@@ -143,10 +143,8 @@ const typeColor = (type: string) => TYPE_COLORS[type] ?? 'var(--sub)'
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 10px 12px;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--tone) 18%, var(--panel)), var(--panel));
-  border: 1px solid var(--panel-line);
-  border-radius: 10px;
+  padding: 4px 0 12px;
+  border-bottom: 1px solid var(--panel-line);
 }
 .emblem {
   display: grid;

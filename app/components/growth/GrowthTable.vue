@@ -115,10 +115,10 @@ small {
 .up {
   margin-left: 4px;
   padding: 0 4px;
-  background: var(--gain);
-  border-radius: 3px;
-  color: var(--on-gain);
-  font-family: var(--f-pixel);
-  font-size: 9px;
+  background: color-mix(in srgb, var(--gold) 14%, transparent);
+  border-radius: 4px;
+  color: var(--gold);
+  font-size: 10px;
+  font-weight: 800;
 }
 </style>

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { BossClear } from '#shared/types'
-import type { BossDifficulty } from '#shared/data/bosses'
 import { clearMeso, lootMeso } from '#shared/calc/boss'
 
 defineProps<{ group: { ocid: string, name: string, clears: BossClear[], meso: number }, open: boolean }>()
@@ -28,7 +27,7 @@ const emit = defineEmits<{ toggle: [], remove: [path: string, name: string, amou
     <div class="detail-wrap">
       <ul class="detail" :inert="!open">
         <li v-for="c in group.clears" :key="c.id">
-          <i class="diff" :style="{ background: DIFFICULTY_COLORS[c.difficulty as BossDifficulty] }" />
+          <i class="diff" />
           <span class="boss ellipsis">{{ bossLabel(c.bossId, c.difficulty) }}<template v-if="c.party > 1"> · {{ c.party }}인</template></span>
           <LedgerBossSplit v-if="c.loot.length" class="d-split" :crystal="c.meso" :loot="lootMeso(c)" short equals>
             <template #icons><LedgerLootIcon v-for="l in c.loot" :key="l.item" :item="l.item" :size="18" /></template>
@@ -48,11 +47,11 @@ const emit = defineEmits<{ toggle: [], remove: [path: string, name: string, amou
   align-items: center;
   gap: 10px;
   min-height: 46px;
-  padding: 6px 4px 6px 10px;
-  background: var(--panel);
-  border: 1px solid var(--panel-line);
-  border-left: 3px solid var(--c);
-  border-radius: 8px;
+  padding: 6px 0;
+  background: none;
+  border: 0;
+  border-top: 1px solid color-mix(in srgb, var(--panel-line) 60%, transparent);
+  border-radius: 0;
 }
 .r-btn {
   width: 100%;
@@ -61,17 +60,18 @@ const emit = defineEmits<{ toggle: [], remove: [path: string, name: string, amou
   text-align: left;
   cursor: pointer;
 }
-.r-btn:hover {
-  background: color-mix(in srgb, var(--c) 6%, var(--panel));
+.r-btn:hover .main b {
+  color: var(--gold);
 }
 .ic {
   display: grid;
   place-items: center;
   width: 28px;
   height: 28px;
-  background: color-mix(in srgb, var(--c) 14%, var(--bar));
-  border-radius: 7px;
-  color: var(--c);
+  background: var(--win);
+  border: 1px solid var(--panel-line);
+  border-radius: 8px;
+  color: var(--sub);
 }
 .ic svg:not(.coin) {
   width: 16px;
@@ -131,9 +131,7 @@ const emit = defineEmits<{ toggle: [], remove: [path: string, name: string, amou
   overflow: hidden;
   border-radius: 8px;
 }
-.r-group.open .r {
-  border-radius: 8px 8px 0 0;
-}
+
 /* 칸은 줄어들 수 있고 그림은 제 크기로 넘쳐 다음 그림 밑에 깔린다 */
 .stack {
   display: flex;
@@ -165,19 +163,18 @@ const emit = defineEmits<{ toggle: [], remove: [path: string, name: string, amou
   gap: 2px;
   min-height: 0;
   margin: 0;
-  padding: 0 4px 0 13px;
+  padding: 0 10px;
   overflow: hidden;
-  background: color-mix(in srgb, var(--sunk) 40%, transparent);
-  border: 0 solid var(--panel-line);
-  border-left: 3px solid var(--c);
-  border-radius: 0 0 8px 8px;
+  background: var(--sunk);
+  border: 0;
+  border-radius: 8px;
   list-style: none;
   opacity: 0;
   transition: opacity var(--normal) ease, padding var(--normal) var(--ease-out);
 }
 .r-group.open .detail {
+  margin-bottom: 6px;
   padding-block: 4px 6px;
-  border-width: 0 1px 1px 3px;
   opacity: 1;
 }
 .detail li {
@@ -189,8 +186,9 @@ const emit = defineEmits<{ toggle: [], remove: [path: string, name: string, amou
 }
 .diff {
   flex: none;
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
+  background: var(--faint);
   border-radius: 50%;
 }
 .boss {
@@ -214,8 +212,7 @@ const emit = defineEmits<{ toggle: [], remove: [path: string, name: string, amou
     grid-template-areas: "ic title title acts" "ic sub amt acts";
     column-gap: 8px;
     row-gap: 1px;
-    padding: 6px 2px 6px 8px;
-  }
+    }
   .r > .ic {
     grid-area: ic;
   }

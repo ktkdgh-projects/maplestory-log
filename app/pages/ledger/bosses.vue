@@ -25,28 +25,42 @@ useHead({ title: '보스 수입 · 메이플스토리로그' })
 <template>
   <KeyGate v-if="!me" v-bind="KEY_GATES.bosses" />
 
-  <GameWindow v-else class="fit" title="보스 수입" fill>
-    <template #sub>
-      <span class="sub-row">
-      <LedgerSummaryButton kind="boss" label="이달 보스 정리" />
-      <LedgerPager prev-label="지난주" next-label="다음주" :next-disabled="addDays(week, 7) > today" @prev="week = addDays(week, -7)" @next="week = addDays(week, 7)">
-        {{ formatDay(week) }}(목) ~ {{ formatDay(addDays(week, 6)) }}(수)
-      </LedgerPager>
-      </span>
+  <PageFrame v-else class="fit" title="보스 수입">
+    <template #lead>
+      <LedgerWallet :settings="settings ?? null" @changed="refreshAll" />
+    </template>
+    <template #actions>
+      <!-- 이달 정리와 주 넘기기를 한 묶음으로 -->
+      <div class="period">
+        <LedgerSummaryButton kind="boss" label="이달 보스 정리" />
+        <span class="bar" aria-hidden="true" />
+        <LedgerPager prev-label="지난주" next-label="다음주" :next-disabled="addDays(week, 7) > today" @prev="week = addDays(week, -7)" @next="week = addDays(week, 7)">
+          {{ formatDay(week) }}(목) ~ {{ formatDay(addDays(week, 6)) }}(수)
+        </LedgerPager>
+      </div>
     </template>
 
     <LedgerBossBoard :settings="settings ?? null" :week="week" :editable="board?.editable ?? true" :roster="board?.roster ?? []" :clears="board?.clears ?? []" @changed="refreshAll">
       <p class="load-error" :class="{ show: error }" role="alert">{{ error ? errorMessage(error) : ' ' }}</p>
     </LedgerBossBoard>
-  </GameWindow>
+  </PageFrame>
 </template>
 
 <style scoped>
-/* 제목 줄 오른쪽: 정리 버튼과 주 넘기기를 나란히 */
-.sub-row {
-  display: inline-flex;
+.period {
+  display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
+  padding: 0 2px 0 10px;
+  background: var(--win);
+  border: 1px solid var(--panel-line);
+  border-radius: 10px;
+}
+.period .bar {
+  width: 1px;
+  height: 16px;
+  margin: 0 4px;
+  background: var(--panel-line);
 }
 .load-error {
   height: 18px;

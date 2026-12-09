@@ -148,6 +148,7 @@ const stateText = computed(() => {
   padding: 0 4px 0 0;
   overflow-y: auto;
   list-style: none;
+  padding-right: max(10px, 4px);
 }
 .dragging {
   opacity: 0.45;

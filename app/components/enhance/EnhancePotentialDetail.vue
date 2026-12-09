@@ -158,7 +158,6 @@ const lineStyle = (g: string | null, text: string, index: number) => ({ '--line'
             {{ t.label }} {{ t.key === 'all' ? total : t.key === 'cube' ? side.cubes : side.resets }}
           </button>
         </div>
-        <span class="muted small">날짜를 누르면 펼쳐져요</span>
       </div>
 
       <EnhancePotentialDays :days="shownDays" :open="open" :line-style="lineStyle" @toggle="toggle" />
@@ -171,30 +170,27 @@ const lineStyle = (g: string | null, text: string, index: number) => ({ '--line'
 .detail {
   /* 장비를 눌러 상세로 내려갈 때 위 고정 머리줄에 가리지 않게 */
   scroll-margin-top: 108px;
-  --side: var(--api);
+  --side: var(--gold);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 18px;
   min-height: 0;
-  padding: 14px;
   overflow-y: auto;
   scrollbar-gutter: stable;
-  background: color-mix(in srgb, var(--sunk) 50%, transparent);
-  border: 1px solid var(--panel-line);
-  border-radius: 10px;
-}
-.detail.add {
-  --side: var(--calc);
+  padding-right: 10px;
 }
 .head {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
 }
 .head img {
   flex: none;
-  width: 44px;
-  height: 44px;
+  width: 48px;
+  height: 48px;
+  padding: 4px;
+  background: var(--win);
+  border-radius: 10px;
   object-fit: contain;
   image-rendering: pixelated;
 }
@@ -203,10 +199,9 @@ const lineStyle = (g: string | null, text: string, index: number) => ({ '--line'
 }
 h3 {
   margin: 0;
-  color: var(--side);
   font-family: var(--f-title);
   font-size: 21px;
-  font-weight: 400;
+  letter-spacing: -0.03em;
 }
 .title p {
   margin: 0;
@@ -219,27 +214,27 @@ h3 {
 .calc-link {
   flex: none;
   margin-left: auto;
-  padding: 7px 12px;
-  background: color-mix(in srgb, var(--calc) 12%, transparent);
-  border: 1px solid color-mix(in srgb, var(--calc) 55%, transparent);
+  padding: 6px 12px;
+  background: var(--win);
+  border: 1px solid var(--panel-line);
   border-radius: 8px;
-  color: var(--calc);
+  color: var(--text);
   font-size: 13px;
   font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
 }
 .calc-link:hover {
-  background: color-mix(in srgb, var(--calc) 22%, transparent);
+  border-color: var(--tip-line);
 }
 /* 아이콘을 모르는 안 낀 장비는 같은 크기의 빈 칸 */
 .no-icon {
   flex: none;
   width: 44px;
-  height: 44px;
-  background: var(--bar);
+  height: 48px;
+  background: none;
   border: 1px dashed var(--panel-line);
-  border-radius: 8px;
+  border-radius: 10px;
 }
 .block {
   flex: none;
@@ -268,20 +263,19 @@ h3 {
   flex: none;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 4px 18px;
-  padding: 12px 14px;
-  background: color-mix(in srgb, var(--grade) 6%, transparent);
-  border: 1px solid color-mix(in srgb, var(--grade) 45%, transparent);
-  border-radius: 10px;
+  padding: 4px 0 18px;
+  border-bottom: 1px solid var(--panel-line);
 }
 .lines {
   display: grid;
   gap: 2px;
-  font-size: 15px;
+  font-size: 17px;
+  letter-spacing: -0.01em;
 }
 .lines span {
   color: var(--line);
 }
-.lines span:first-child {
+.lines span {
   font-weight: 700;
 }
 .when {
@@ -295,7 +289,6 @@ h3 {
   color: var(--text);
   font-family: var(--f-title);
   font-size: 22px;
-  font-weight: 400;
 }
 .filter {
   display: flex;
@@ -303,28 +296,29 @@ h3 {
   gap: 10px;
 }
 .chips {
-  display: flex;
+  display: inline-flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 2px;
+  padding: 2px;
+  background: var(--sunk);
+  border: 1px solid var(--panel-line);
+  border-radius: 9px;
 }
 .chips button {
-  padding: 3px 11px;
-  background: color-mix(in srgb, var(--tint) 2%, transparent);
-  border: 1px solid var(--panel-line);
-  border-radius: 999px;
+  padding: 3px 12px;
+  background: none;
+  border: 0;
+  border-radius: 7px;
   color: var(--sub);
   font: inherit;
   font-size: 12.5px;
+  font-weight: 600;
   cursor: pointer;
 }
 .chips button[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--side) 14%, transparent);
-  border-color: var(--side);
-  color: var(--side);
-}
-.small {
-  margin-left: auto;
-  font-size: 12px;
+  background: var(--win);
+  box-shadow: 0 0 0 1px var(--panel-line);
+  color: var(--text);
 }
 .empty {
   margin: 0;
@@ -346,9 +340,6 @@ h3 {
     width: 100%;
     margin-left: 0;
     text-align: center;
-  }
-  .small {
-    display: none;
   }
 }
 </style>

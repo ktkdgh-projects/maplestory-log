@@ -19,22 +19,26 @@ const emit = defineEmits<{ prev: [], next: [] }>()
   color: var(--text);
 }
 .now {
+  font-family: var(--f-title);
+  font-size: 15px;
   white-space: nowrap;
 }
 .pager button {
-  width: 32px;
-  height: 32px;
-  background: var(--panel);
-  border: 1px solid var(--panel-line);
-  border-radius: 6px;
-  color: var(--text);
+  width: 28px;
+  height: 28px;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--sub);
   font-size: 18px;
   line-height: 1;
   cursor: pointer;
   transition: border-color var(--fast) ease;
 }
 .pager button:hover:not(:disabled) {
-  border-color: var(--gold);
+  background: var(--win);
+  border-color: var(--panel-line);
+  color: var(--text);
 }
 .pager button:disabled {
   opacity: 0.35;

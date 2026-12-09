@@ -79,11 +79,14 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <GameWindow title="장비" accent="blue" fill>
-    <template #sub>장비 · PRESET {{ preset }}</template>
+  <section class="equip">
+    <header class="head">
+      <h3>장비</h3>
+      <span class="sub">프리셋 {{ presetNo }} 착용 중</span>
+      <CharacterSeg v-model="preset" class="presets" label="장비 프리셋" :options="[1, 2, 3].map(no => ({ value: no, label: String(no), disabled: !presets[no - 1]?.length }))" />
+    </header>
     <div :key="preset" class="inventory" @mouseleave="hide">
       <div class="portrait">
-        <div class="magic" />
         <CharacterSprite class="sprite" :src="imageUrl" :scale="2" />
         <span class="name">{{ name }}</span>
       </div>
@@ -104,18 +107,6 @@ onBeforeUnmount(() => {
         @select="hovered?.item.slot === s.slot ? hide() : show(s.slot, $event)"
       />
     </div>
-    <div class="presets" role="group" aria-label="프리셋">
-      <span>프리셋</span>
-      <MenuButton
-        v-for="no in 3"
-        :key="no"
-        :active="preset === no"
-        :disabled="!presets[no - 1]?.length"
-        @click="preset = no"
-      >
-        {{ no }}
-      </MenuButton>
-    </div>
     <slot />
 
     <Teleport to="#teleports">
@@ -125,50 +116,56 @@ onBeforeUnmount(() => {
         </div>
       </Transition>
     </Teleport>
-  </GameWindow>
+  </section>
 </template>
 
 <style scoped>
+.equip {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+}
+.head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.head h3 {
+  margin: 0;
+  font-family: var(--f-title);
+  font-size: 15px;
+}
+.sub {
+  color: var(--sub);
+  font-size: 12.5px;
+}
+.presets {
+  margin-left: auto;
+}
 .inventory {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 5px;
+  gap: 7px;
   width: 100%;
-  max-width: 450px;
+  max-width: 390px;
   margin: 0 auto;
 }
 .inventory > :not(.portrait) {
   animation: rise-in 0.4s var(--ease-out) backwards;
 }
+/* 캐릭터 뒤에 둥근 빛만 깔고 상자는 두지 않는다 */
 .portrait {
   position: relative;
   grid-column: 3 / 6;
   grid-row: 1 / 5;
   overflow: hidden;
-  background:
-    radial-gradient(circle at 50% 58%, color-mix(in srgb, var(--api) 40%, transparent), transparent 60%),
-    linear-gradient(180deg, var(--stage-top), var(--stage-bot));
-  border: 2px solid var(--stage-line);
-  border-radius: 8px;
-  box-shadow: inset 0 0 24px color-mix(in srgb, var(--api) 25%, transparent);
-}
-.magic {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 140%;
-  aspect-ratio: 1;
-  translate: -50% -45%;
-  border-radius: 50%;
-  background:
-    radial-gradient(circle, transparent 38%, color-mix(in srgb, var(--api) 35%, transparent) 39%, transparent 41%),
-    radial-gradient(circle, transparent 52%, color-mix(in srgb, var(--calc) 30%, transparent) 53%, transparent 55%),
-    repeating-conic-gradient(color-mix(in srgb, var(--api) 18%, transparent) 0 4deg, transparent 4deg 22.5deg);
-  mask: radial-gradient(circle, #000 30%, transparent 70%);
+  background: radial-gradient(closest-side, var(--win) 0, var(--win) 62%, transparent 100%);
 }
 .sprite {
   position: absolute;
-  bottom: 34px;
+  bottom: 30px;
   left: 50%;
   translate: -50% 0;
 }
@@ -177,38 +174,10 @@ onBeforeUnmount(() => {
   bottom: 6px;
   left: 50%;
   translate: -50% 0;
-  padding: 1px 10px;
-  background: color-mix(in srgb, var(--sunk) 85%, transparent);
-  border: 1px solid var(--api);
-  border-radius: 6px;
-  font-family: var(--f-title);
-  font-size: 15px;
-  white-space: nowrap;
-}
-.presets {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  width: 100%;
-  max-width: 450px;
-  margin: 0 auto;
-  padding: 6px 10px;
-  background: var(--bar);
-  border: 1px solid var(--panel-line);
-  border-radius: 999px;
-}
-.presets span {
-  margin-right: auto;
   color: var(--sub);
-  font-family: var(--f-pixel);
-  font-size: 11px;
-  letter-spacing: 0.1em;
-}
-.presets .menu-btn {
-  min-width: 36px;
-  min-height: 32px;
-  padding: 0 10px;
-  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
 }
 .floating {
   position: fixed;

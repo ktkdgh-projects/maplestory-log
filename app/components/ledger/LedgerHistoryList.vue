@@ -70,10 +70,10 @@ function pick(row: MesoHistoryRow) {
 .list {
   display: grid;
   align-content: start;
-  gap: 12px;
+  gap: 18px;
   min-height: 0;
   max-height: 100%;
-  padding-right: 6px;
+  padding-right: 14px;
   overflow-y: auto;
   scrollbar-gutter: stable;
   scrollbar-width: thin;
@@ -84,19 +84,18 @@ function pick(row: MesoHistoryRow) {
 }
 .day {
   display: grid;
-  gap: 4px;
 }
 .day-h {
   display: flex;
   align-items: baseline;
   gap: 10px;
-  padding: 2px 2px 0;
+  padding: 0 0 6px;
+  border-bottom: 1px solid var(--panel-line);
   font-size: 12.5px;
 }
 .day-h b {
   font-family: var(--f-title);
-  font-size: 16px;
-  font-weight: 400;
+  font-size: 14.5px;
 }
 .day-bal {
   min-width: 120px;
@@ -122,6 +121,9 @@ function pick(row: MesoHistoryRow) {
   gap: 10px;
   padding: 40px 0;
   text-align: center;
+}
+.empty img {
+  display: none;
 }
 @media (max-width: 520px) {
   .list {

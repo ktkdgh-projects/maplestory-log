@@ -50,18 +50,17 @@ const groups = computed(() => GROUPS.map(group => ({
   gap: 12px;
 }
 .group {
-  padding: 10px 12px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--tone) 10%, var(--panel)), var(--panel));
-  border: 1px solid var(--panel-line);
-  border-left: 3px solid var(--tone);
-  border-radius: 8px;
+  padding: 0 0 12px;
+  border-bottom: 1px solid var(--panel-line);
+}
+.group:last-child {
+  border-bottom: 0;
 }
 h3 {
   margin: 0 0 6px;
-  color: var(--tone);
+  color: var(--text);
   font-family: var(--f-title);
-  font-size: 17px;
-  font-weight: 400;
+  font-size: 14px;
 }
 dl {
   display: grid;

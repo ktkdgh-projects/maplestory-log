@@ -36,10 +36,10 @@ function setTo(event: Event) {
   top: 50%;
   right: 0;
   left: 0;
-  height: 8px;
+  height: 4px;
   translate: 0 -50%;
-  background: var(--bar);
-  border-radius: 4px;
+  background: var(--panel-line);
+  border-radius: 2px;
 }
 .done {
   position: absolute;
@@ -47,8 +47,8 @@ function setTo(event: Event) {
   bottom: 0;
   left: 0;
   width: var(--floor);
-  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--gold) 55%, transparent) 0 4px, color-mix(in srgb, var(--gold) 30%, transparent) 4px 8px);
-  border-radius: 4px;
+  background: repeating-linear-gradient(135deg, var(--tip-line) 0 3px, transparent 3px 6px);
+  border-radius: 2px;
 }
 .selected {
   position: absolute;
@@ -56,9 +56,8 @@ function setTo(event: Event) {
   bottom: 0;
   left: var(--from);
   right: calc(100% - var(--to));
-  background: linear-gradient(90deg, #8f74e6, var(--calc));
-  border-radius: 4px;
-  box-shadow: 0 0 10px color-mix(in srgb, var(--calc) 50%, transparent);
+  background: var(--gold);
+  border-radius: 2px;
 }
 /* 두 입력을 겹쳐 놓고 손잡이만 눌리게 해서 양쪽 손잡이 슬라이더를 만든다 */
 input {
@@ -71,12 +70,11 @@ input {
   appearance: none;
 }
 input::-webkit-slider-thumb {
-  width: 18px;
-  height: 18px;
-  background: #fff;
-  border: 3px solid var(--calc);
+  width: 16px;
+  height: 16px;
+  background: var(--page);
+  border: 2px solid var(--gold);
   border-radius: 50%;
-  box-shadow: 0 2px 6px rgb(0 0 0 / 0.4);
   pointer-events: auto;
   cursor: grab;
   appearance: none;
@@ -86,10 +84,10 @@ input::-webkit-slider-thumb:hover {
   scale: 1.2;
 }
 input::-moz-range-thumb {
-  width: 14px;
-  height: 14px;
-  background: #fff;
-  border: 3px solid var(--calc);
+  width: 12px;
+  height: 12px;
+  background: var(--page);
+  border: 2px solid var(--gold);
   border-radius: 50%;
   pointer-events: auto;
   cursor: grab;

@@ -23,7 +23,7 @@ const format = (n: number) => n.toLocaleString('ko-KR')
     <div v-for="b in boosts" :key="b.key" class="boost">
       <span>{{ b.label }}</span>
       <span class="when">{{ formatDay(b.week) }} 주</span>
-      <b class="gain">{{ b.saved === null ? '3년 안에 끝남' : `${b.saved}주 당겨짐` }}</b>
+      <b class="saved">{{ b.saved === null ? '3년 안에 끝남' : `${b.saved}주 당겨짐` }}</b>
     </div>
   </div>
 </template>
@@ -53,7 +53,7 @@ const format = (n: number) => n.toLocaleString('ko-KR')
   background: var(--panel-line);
 }
 .timeline li.done::before {
-  background: color-mix(in srgb, var(--gain) 40%, transparent);
+  background: var(--tip-line);
 }
 .timeline li:first-child::before {
   top: 50%;
@@ -66,17 +66,19 @@ const format = (n: number) => n.toLocaleString('ko-KR')
   width: 12px;
   height: 12px;
   margin-left: 4px;
-  background: var(--panel);
-  border: 2px solid var(--calc);
+  background: var(--page);
+  border: 2px solid var(--tip-line);
   border-radius: 50%;
 }
 .done .node {
-  background: var(--gain);
-  border-color: var(--gain);
+  background: var(--tip-line);
 }
 .now .node {
-  background: var(--calc);
-  box-shadow: 0 0 8px var(--calc);
+  background: var(--gold);
+  border-color: var(--gold);
+}
+.now .what b {
+  color: var(--gold);
 }
 .what b {
   font-family: var(--f-title);
@@ -97,7 +99,7 @@ const format = (n: number) => n.toLocaleString('ko-KR')
   font-variant-numeric: tabular-nums;
 }
 .done .when {
-  color: var(--gain);
+  color: var(--faint);
 }
 .timeline li.next:last-child .when,
 .timeline li.now:last-child .when {
@@ -107,18 +109,23 @@ const format = (n: number) => n.toLocaleString('ko-KR')
 .boosts {
   display: grid;
   gap: 4px;
-  padding-top: 10px;
-  border-top: 1px dashed var(--panel-line);
+  padding-top: 14px;
+  border-top: 1px solid var(--panel-line);
 }
 .boost {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 12px;
-  padding: 5px 10px;
-  background: color-mix(in srgb, var(--tint) 3%, transparent);
-  border-radius: 6px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--panel-line);
   font-size: 13px;
+}
+.boost:last-child {
+  border-bottom: 0;
+}
+.saved {
+  color: var(--gold);
 }
 .boost .when {
   color: var(--sub);

@@ -170,7 +170,7 @@ useHead({ title: '내 정보 · 메이플스토리로그' })
 </script>
 
 <template>
-  <div v-if="me" class="page fit">
+  <PageFrame v-if="me" class="fit" title="내 정보">
     <Teleport to="body">
       <Transition name="fade">
         <p v-if="message || failure" class="toast" :class="{ bad: failure }" :role="failure ? 'alert' : 'status'">
@@ -181,85 +181,94 @@ useHead({ title: '내 정보 · 메이플스토리로그' })
     </Teleport>
 
     <div class="board">
-      <GameWindow title="대표 캐릭터" accent="green">
-        <div v-if="me.main" class="main">
-          <div class="portrait">
-            <CharacterSprite v-if="me.main.imageUrl" :src="me.main.imageUrl" :scale="0.9" />
-          </div>
-          <div class="main-info">
-            <b class="name">{{ me.main.name }}</b>
-            <div class="muted small">{{ me.main.world }} · {{ me.main.job }} · LV.{{ me.main.level }}</div>
-          </div>
-          <button class="btn ghost" :disabled="busy" @click="openPicker">바꾸기</button>
-        </div>
-        <template v-else>
-          <p class="muted">아직 고르지 않았어요.</p>
-          <div><button class="btn" :disabled="busy" @click="openPicker">고르기</button></div>
-        </template>
-        <div class="mvp">
-          <span class="mvp-label">MVP 등급 <small>스타포스 할인·경매장 수수료에 써요</small></span>
-          <div class="mvp-chips" role="group" aria-label="MVP 등급">
-            <button v-for="d in MVP_DISCOUNTS" :key="d.label" type="button" :aria-pressed="mvp === d.rate" :disabled="busy" @click="pickMvp(d.rate)">{{ d.label }}</button>
-          </div>
-        </div>
-      </GameWindow>
-      <AppModal v-model="pickerOpen" title="대표 캐릭터 고르기">
-        <CharacterPicker v-if="characters" :characters="characters" :current-ocid="me.main?.ocid" :busy="busy" @pick="pickMain" />
-      </AppModal>
-
-      <GameWindow title="API 키">
-        <dl class="kv">
-          <div><dt>등록된 키</dt><dd class="mono">{{ me.keyLast4 ? `••••${me.keyLast4}` : '없음' }}</dd></div>
-          <div><dt>상태</dt><dd :class="KEY_STATUS[me.keyStatus].tone">{{ KEY_STATUS[me.keyStatus].label }}</dd></div>
-          <div><dt>마지막 확인</dt><dd>{{ me.keyCheckedAt ? formatDateTime(me.keyCheckedAt) : '-' }}</dd></div>
-        </dl>
-        <form class="row" novalidate @submit.prevent="replaceKey">
-          <label class="sr-only" for="new-key">새 API 키</label>
-          <input id="new-key" ref="newKeyInput" v-model="newKey" class="field-input" type="password" autocomplete="off" placeholder="새 키로 바꾸기" :aria-invalid="!!newKeyHint" aria-describedby="new-key-hint" @input="newKeyHint = ''">
-          <button class="btn" :disabled="busy">교체</button>
-        </form>
-        <!-- 빈 칸으로 누르면 같은 자리의 안내 글이 바뀐다 -->
-        <p id="new-key-hint" class="muted small" :class="{ loss: newKeyHint }" role="status">{{ newKeyHint || '같은 넥슨 계정에서 발급한 키만 바꿀 수 있어요. 기록은 그대로 이어져요.' }}</p>
-      </GameWindow>
-
-      <GameWindow title="로그인된 기기" :sub="`${sessions.length}대`" accent="blue" fill>
-        <TransitionGroup tag="ul" name="fade" class="devices">
-          <li v-for="s in sessions" :key="s.id">
-            <div class="device">
-              <div class="device-name">
-                <b class="ellipsis">{{ s.device }}</b>
-                <span v-if="s.current" class="tag">지금 기기</span>
-              </div>
-              <div class="muted small ellipsis">{{ formatDateTime(s.lastUsedAt) }} · {{ s.remember ? '로그인 유지' : '브라우저 닫으면 종료' }}</div>
+      <div class="col">
+        <section class="sec">
+          <div v-if="me.main" class="main">
+            <div class="portrait">
+              <CharacterSprite v-if="me.main.imageUrl" :src="me.main.imageUrl" :scale="0.9" />
             </div>
-            <button class="btn ghost compact" :disabled="busy" @click="s.current ? leave(`/api/me/sessions/${s.id}`) : logoutDevice(s.id)">로그아웃</button>
-          </li>
-        </TransitionGroup>
-        <div><button class="btn ghost" :disabled="busy" @click="leave('/api/me/sessions')">모든 기기에서 로그아웃</button></div>
-      </GameWindow>
-
-      <GameWindow title="내 권리" accent="red">
-        <dl class="kv">
-          <div><dt>가입</dt><dd>{{ formatDateTime(me.createdAt) }}</dd></div>
-          <div><dt>수집 동의</dt><dd>{{ formatDateTime(me.consentAt) }}</dd></div>
-        </dl>
-        <div class="stats">
-          <span class="stats-title">내 기록</span>
-          <span v-for="[key, label] in STAT_LABELS" :key="key" class="stat">{{ label }} <b>{{ stats ? stats[key].toLocaleString('ko-KR') : '-' }}</b></span>
-        </div>
-        <div class="export">
-          <label for="export-key">내 기록 내려받기</label>
-          <input id="export-key" v-model="exportKey" class="field-input" type="password" autocomplete="off" placeholder="지금 등록된 API 키를 입력해 주세요">
-          <div class="row">
-            <button v-for="item in EXPORTS" :key="item.label" type="button" class="btn ghost compact" :disabled="busy || !exportKey" @click="download(item)">{{ item.label }}</button>
+            <div class="main-info">
+              <small class="label">대표 캐릭터</small>
+              <b class="name">{{ me.main.name }}</b>
+              <div class="muted small">{{ me.main.world }} · {{ me.main.job }} · Lv.{{ me.main.level }}</div>
+            </div>
+            <button class="btn ghost compact" :disabled="busy" @click="openPicker">바꾸기</button>
           </div>
-        </div>
+          <div v-else class="main">
+            <div class="main-info">
+              <small class="label">대표 캐릭터</small>
+              <p class="muted">아직 고르지 않았어요.</p>
+            </div>
+            <button class="btn compact" :disabled="busy" @click="openPicker">고르기</button>
+          </div>
+          <div class="line mvp">
+            <span class="line-label">MVP 등급
+              <HoverInfo title="MVP 등급" align="left" below class="info"><i class="tip">i</i><template #info><span>스타포스 할인·경매장 수수료에 써요.</span></template></HoverInfo>
+            </span>
+            <div class="seg" role="group" aria-label="MVP 등급">
+              <button v-for="d in MVP_DISCOUNTS" :key="d.label" type="button" :aria-pressed="mvp === d.rate" :disabled="busy" @click="pickMvp(d.rate)">{{ d.label }}</button>
+            </div>
+          </div>
+        </section>
+        <AppModal v-model="pickerOpen" title="대표 캐릭터 고르기">
+          <CharacterPicker v-if="characters" :characters="characters" :current-ocid="me.main?.ocid" :busy="busy" @pick="pickMain" />
+        </AppModal>
 
-        <div class="row">
-          <button type="button" class="btn danger" :disabled="busy || !me.keyLast4" @click="openConfirm('key')">키만 삭제</button>
-          <button type="button" class="btn danger" :disabled="busy" @click="openConfirm('account')">탈퇴</button>
-        </div>
-      </GameWindow>
+        <section class="sec">
+          <h2>API 키<span class="state" :class="KEY_STATUS[me.keyStatus].tone">{{ KEY_STATUS[me.keyStatus].label }}</span></h2>
+          <dl class="kv">
+            <div><dt>등록된 키</dt><dd class="mono">{{ me.keyLast4 ? `••••${me.keyLast4}` : '없음' }}</dd></div>
+            <div><dt>마지막 확인</dt><dd>{{ me.keyCheckedAt ? formatDateTime(me.keyCheckedAt) : '-' }}</dd></div>
+          </dl>
+          <form class="line key" novalidate @submit.prevent="replaceKey">
+            <label class="line-label" for="new-key">새 키로 바꾸기
+              <HoverInfo title="키 바꾸기" align="left" below class="info"><i class="tip">i</i><template #info><span>같은 넥슨 계정에서 발급한 키만 바꿀 수 있어요. 기록은 그대로 이어져요.</span></template></HoverInfo>
+            </label>
+            <input id="new-key" ref="newKeyInput" v-model="newKey" class="field-input" type="password" autocomplete="off" placeholder="새 API 키" :aria-invalid="!!newKeyHint" aria-describedby="new-key-hint" @input="newKeyHint = ''">
+            <button class="btn compact" :disabled="busy">교체</button>
+          </form>
+          <!-- 빈 칸으로 누르면 같은 자리에 안내가 뜬다 -->
+          <p id="new-key-hint" class="hint-line" role="status">{{ newKeyHint || ' ' }}</p>
+        </section>
+      </div>
+
+      <div class="col right">
+        <section class="sec devices-sec">
+          <h2>로그인된 기기<small>{{ sessions.length }}대</small><button type="button" class="text-btn" :disabled="busy" @click="leave('/api/me/sessions')">모든 기기에서 로그아웃</button></h2>
+          <TransitionGroup tag="ul" name="fade" class="devices">
+            <li v-for="s in sessions" :key="s.id">
+              <div class="device">
+                <div class="device-name">
+                  <b class="ellipsis">{{ s.device }}</b>
+                  <span v-if="s.current" class="tag">지금 기기</span>
+                </div>
+                <div class="muted small ellipsis">{{ formatDateTime(s.lastUsedAt) }} · {{ s.remember ? '로그인 유지' : '브라우저 닫으면 종료' }}</div>
+              </div>
+              <button type="button" class="text-btn" :disabled="busy" @click="s.current ? leave(`/api/me/sessions/${s.id}`) : logoutDevice(s.id)">로그아웃</button>
+            </li>
+          </TransitionGroup>
+        </section>
+
+        <section class="sec">
+          <h2>내 권리</h2>
+          <dl class="kv">
+            <div><dt>가입</dt><dd>{{ formatDateTime(me.createdAt) }}</dd></div>
+            <div><dt>수집 동의</dt><dd>{{ formatDateTime(me.consentAt) }}</dd></div>
+            <div class="stats"><dt>내 기록</dt><dd><span v-for="[key, label] in STAT_LABELS" :key="key" class="stat">{{ label }} <b>{{ stats ? stats[key].toLocaleString('ko-KR') : '-' }}</b></span></dd></div>
+          </dl>
+          <div class="export">
+            <label class="line-label" for="export-key">내 기록 내려받기</label>
+            <input id="export-key" v-model="exportKey" class="field-input" type="password" autocomplete="off" placeholder="지금 등록된 API 키를 입력해 주세요">
+            <div class="links">
+              <button v-for="(item, i) in EXPORTS" :key="item.label" type="button" class="text-btn" :class="{ strong: i === 0 }" :disabled="busy || !exportKey" @click="download(item)">{{ item.label }}</button>
+            </div>
+          </div>
+          <div class="links danger-row">
+            <button type="button" class="text-btn danger" :disabled="busy || !me.keyLast4" @click="openConfirm('key')">키만 삭제</button>
+            <button type="button" class="text-btn danger" :disabled="busy" @click="openConfirm('account')">탈퇴</button>
+          </div>
+        </section>
+      </div>
       <AppModal v-model="confirmOpen" :title="confirmTarget ? confirmLabels[confirmTarget] : ''" :width="440">
         <form v-if="confirmTarget" class="confirm" novalidate @submit.prevent="confirmDanger">
           <p v-if="confirmTarget === 'key'">키를 지우면 자동 수집이 멈추고 모든 기기에서 로그아웃돼요. 지금까지의 기록은 남아요.</p>
@@ -274,125 +283,245 @@ useHead({ title: '내 정보 · 메이플스토리로그' })
         </form>
       </AppModal>
     </div>
-  </div>
+  </PageFrame>
 </template>
 
 <style scoped>
-.page.fit {
-  display: flex;
-  flex-direction: column;
-}
+/* 두 기둥 설정 목록: 상자 없이 가는 선으로만 나눈다 */
 .board {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
-  gap: 16px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: start;
+}
+.col {
+  display: grid;
+  align-content: start;
+  gap: 28px;
+  min-width: 0;
+  padding-right: 28px;
+}
+.col.right {
+  padding-right: 0;
+  padding-left: 28px;
+  border-left: 1px solid var(--panel-line);
+}
+.sec {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0;
+  font-family: var(--f-title);
+  font-size: 16px;
+}
+h2 small {
+  color: var(--sub);
+  font-family: var(--f-body);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+h2 .text-btn,
+h2 .state {
+  margin-left: auto;
+}
+.state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--f-body);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.state::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentcolor;
 }
 .mono {
   font-family: ui-monospace, Consolas, monospace;
 }
-.row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.row .field-input {
-  flex: 1;
-  width: auto;
+.label {
+  color: var(--sub);
+  font-size: 12px;
 }
 .main {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
 }
 .portrait {
   position: relative;
   flex: none;
-  width: 96px;
-  height: 104px;
+  width: 72px;
+  height: 72px;
   overflow: hidden;
-  background: radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--gain) 30%, transparent), transparent 70%), var(--bar);
-  border: 1px solid var(--panel-line);
-  border-radius: 10px;
+  background: var(--win);
+  border-radius: 14px;
 }
-/* 캐릭터 틀(110×120)이 칸보다 커서 칸 안 가운데 바닥에 발을 맞춰 세운다 */
+/* 캐릭터 틀(110×120)이 칸보다 커서 얼굴이 보이게 아래로 내려 세운다 */
 .portrait :deep(.sprite) {
   position: absolute;
-  bottom: 10px;
+  bottom: -26px;
   left: 50%;
   translate: -50% 0;
 }
-.mvp {
-  display: grid;
-  gap: 8px;
-  padding-top: 14px;
-  border-top: 1px dashed var(--panel-line);
-}
-.mvp-label {
-  font-size: 13px;
-}
-.mvp-label small {
-  margin-left: 4px;
-  color: var(--sub);
-  font-size: 11.5px;
-}
-.mvp-chips {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
-}
-.mvp-chips button {
-  height: 36px;
-  padding: 0 6px;
-  background: color-mix(in srgb, var(--tint) 2%, transparent);
-  border: 1px solid var(--panel-line);
-  border-radius: 999px;
-  color: var(--sub);
-  font: inherit;
-  font-size: 12.5px;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: border-color var(--fast) ease, color var(--fast) ease;
-}
-.mvp-chips button:hover:not(:disabled) {
-  border-color: var(--tip-line);
-  color: var(--text);
-}
-.mvp-chips button[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--gold) 12%, transparent);
-  border-color: var(--gold);
-  color: var(--gold);
-}
 .main-info {
+  display: grid;
   flex: 1;
   min-width: 0;
+}
+.main-info p {
+  margin: 0;
 }
 .name {
   font-family: var(--f-title);
   font-size: 26px;
-  font-weight: 400;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
 }
-/* 기기가 많아도 창이 끝없이 길어지지 않게 목록 안에서 스크롤한다 */
+/* 이름 · 값 한 줄 */
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--panel-line);
+  border-bottom: 1px solid var(--panel-line);
+}
+.line-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--sub);
+  font-size: 13.5px;
+}
+.info {
+  display: inline-grid;
+}
+.tip {
+  display: inline-grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border: 1px solid var(--tip-line);
+  border-radius: 50%;
+  color: var(--faint);
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 700;
+  cursor: help;
+}
+.seg {
+  display: inline-flex;
+  gap: 2px;
+  margin-left: auto;
+  padding: 2px;
+  background: var(--sunk);
+  border: 1px solid var(--panel-line);
+  border-radius: 9px;
+}
+.seg button {
+  min-height: 30px;
+  padding: 0 12px;
+  background: none;
+  border: 0;
+  border-radius: 7px;
+  color: var(--sub);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.seg button:hover:not(:disabled) {
+  color: var(--text);
+}
+.seg button[aria-pressed="true"] {
+  background: var(--win);
+  box-shadow: 0 0 0 1px var(--panel-line);
+  color: var(--text);
+}
+.kv > div {
+  padding: 9px 0;
+  border-bottom: 1px solid var(--panel-line);
+  border-radius: 0;
+}
+.kv > div:hover {
+  background: none;
+}
+.kv dd {
+  font-weight: 700;
+}
+.key {
+  flex-wrap: nowrap;
+  border-top: 0;
+}
+.key .line-label {
+  flex: none;
+}
+.key .field-input {
+  flex: 1;
+  min-height: 36px;
+}
+.hint-line {
+  min-height: 20px;
+  margin: -6px 0 0;
+  color: var(--loss);
+  font-size: 13px;
+  line-height: 20px;
+}
+.text-btn {
+  padding: 2px 0;
+  background: none;
+  border: 0;
+  color: var(--sub);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--fast) ease;
+}
+.text-btn:hover:not(:disabled) {
+  color: var(--text);
+}
+.text-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.text-btn.strong {
+  color: var(--gold);
+}
+.text-btn.danger {
+  color: var(--loss);
+}
+/* 기기가 많아도 칸이 끝없이 길어지지 않게 목록 안에서 스크롤한다 */
 .devices {
   display: grid;
-  max-height: 340px;
-  overflow-x: hidden;
+  max-height: 300px;
   align-content: start;
-  gap: 8px;
   margin: 0;
   padding: 0;
+  overflow-x: hidden;
   overflow-y: auto;
+  border-top: 1px solid var(--panel-line);
   scrollbar-width: thin;
   list-style: none;
+  padding-right: max(10px, 0);
 }
 .devices li {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
-  background: var(--panel);
-  border: 1px solid var(--panel-line);
-  border-radius: 8px;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--panel-line);
 }
 .device {
   flex: 1;
@@ -406,11 +535,47 @@ useHead({ title: '내 정보 · 메이플스토리로그' })
 }
 .tag {
   flex: none;
-  padding: 1px 6px;
-  border: 1px solid var(--gold);
-  border-radius: 4px;
   color: var(--gold);
-  font-size: 11px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.stats dd {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px 14px;
+  font-weight: 400;
+}
+.stat {
+  color: var(--sub);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.stat b {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.export {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 16px;
+}
+.export .field-input {
+  min-height: 36px;
+}
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px 16px;
+}
+.export .links {
+  grid-column: 1 / -1;
+}
+.danger-row {
+  padding-top: 14px;
+  border-top: 1px solid var(--panel-line);
 }
 .toast {
   position: fixed;
@@ -425,11 +590,11 @@ useHead({ title: '내 정보 · 메이플스토리로그' })
   margin: 0;
   padding: 6px 6px 6px 14px;
   translate: -50% 0;
-  background: var(--bar);
-  border: 1px solid var(--gain);
-  border-radius: 8px;
-  box-shadow: 0 10px 24px rgb(0 0 0 / 0.45);
-  color: var(--gain);
+  background: var(--win);
+  border: 1px solid var(--panel-line);
+  border-radius: 10px;
+  box-shadow: 0 10px 24px rgb(0 0 0 / 0.3);
+  color: var(--text);
   font-size: 14px;
 }
 .toast.bad {
@@ -446,23 +611,13 @@ useHead({ title: '내 정보 · 메이플스토리로그' })
   font-size: 18px;
   cursor: pointer;
 }
-.hint-line {
-  min-height: 20px;
-  margin: 0;
-  color: var(--loss);
-  font-size: 13px;
-  line-height: 20px;
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 .row.end {
   justify-content: flex-end;
-}
-.export {
-  display: grid;
-  gap: 6px;
-}
-.export label {
-  color: var(--sub);
-  font-size: 13px;
 }
 .confirm {
   display: grid;
@@ -475,50 +630,45 @@ useHead({ title: '내 정보 · 메이플스토리로그' })
   color: var(--sub);
   font-size: 13px;
 }
-/* 휴대폰은 하단 탭바 위로 띄우고, MVP 칩은 두 줄로 나눈다 */
+@media (min-width: 1100px) and (min-height: 700px) {
+  .board {
+    flex: 1;
+    min-height: 0;
+  }
+  .col.right {
+    align-self: stretch;
+  }
+}
+@media (max-width: 900px) {
+  .board {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+  .col,
+  .col.right {
+    padding: 0;
+    border-left: 0;
+  }
+}
+/* 휴대폰은 하단 탭바 위로 띄우고, 고르는 칸은 한 줄을 채운다 */
 @media (max-width: 640px) {
-  .mvp-chips {
+  .seg {
+    display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    margin-left: 0;
+  }
+  .key {
+    flex-wrap: wrap;
+  }
+  .key .field-input {
+    flex-basis: 100%;
+  }
+  .export {
+    grid-template-columns: minmax(0, 1fr);
   }
   .toast {
     bottom: calc(70px + env(safe-area-inset-bottom, 0px));
   }
-}
-@media (min-width: 1100px) and (min-height: 700px) {
-  .board {
-    grid-template-columns: 1fr 1fr;
-    grid-template-rows: auto minmax(0, 1fr);
-    align-items: stretch;
-    flex: 1;
-    min-height: 0;
-  }
-  .devices {
-    flex: 1;
-    min-height: 0;
-    max-height: none;
-  }
-}
-.stats {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-.stats-title {
-  margin-right: 4px;
-  color: var(--sub);
-  font-size: 13px;
-}
-.stat {
-  padding: 2px 10px;
-  background: color-mix(in srgb, var(--tint) 4%, transparent);
-  border: 1px solid var(--panel-line);
-  border-radius: 999px;
-  color: var(--sub);
-  font-size: 12.5px;
-}
-.stat b {
-  color: var(--text);
-  font-variant-numeric: tabular-nums;
 }
 </style>

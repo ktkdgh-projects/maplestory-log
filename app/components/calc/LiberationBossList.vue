@@ -56,17 +56,18 @@ const format = (n: number) => n.toLocaleString('ko-KR')
 
 <style scoped>
 .tick-note {
-  color: var(--gain);
+  color: var(--gold);
 }
 .link {
   margin-left: auto;
   padding: 0;
   background: none;
   border: 0;
-  color: var(--calc);
+  color: var(--gold);
   font: inherit;
   font-family: var(--f-body);
   font-size: 12px;
+  font-weight: 600;
   cursor: pointer;
 }
 .link:hover {
@@ -74,7 +75,7 @@ const format = (n: number) => n.toLocaleString('ko-KR')
 }
 .bosses {
   display: grid;
-  gap: 4px;
+  gap: 0;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -85,20 +86,17 @@ const format = (n: number) => n.toLocaleString('ko-KR')
   grid-template-columns: 14px minmax(0, 1fr) 78px 54px 42px 24px;
   align-items: center;
   gap: 6px;
-  min-height: 38px;
-  padding: 0 8px;
-  background: color-mix(in srgb, var(--tint) 2%, transparent);
-  border: 1px solid var(--panel-line);
-  border-radius: 8px;
+  min-height: 40px;
+  padding: 0;
+  border-bottom: 1px solid var(--panel-line);
   font-size: 13px;
 }
-.bosses li.cleared {
-  background: color-mix(in srgb, var(--gain) 5%, transparent);
-  border-color: color-mix(in srgb, var(--gain) 40%, transparent);
+.bosses li:last-child {
+  border-bottom: 0;
 }
 .tick {
   visibility: hidden;
-  color: var(--gain);
+  color: var(--gold);
   font-size: 12px;
   font-weight: 700;
 }
@@ -115,7 +113,7 @@ const format = (n: number) => n.toLocaleString('ko-KR')
 }
 .boss-name small {
   margin-left: 4px;
-  color: var(--calc);
+  color: var(--faint);
   font-size: 11px;
 }
 .mini :deep(.trigger) {
@@ -150,7 +148,7 @@ const format = (n: number) => n.toLocaleString('ko-KR')
   cursor: pointer;
 }
 .remove:hover {
-  color: var(--loss);
+  color: var(--text);
 }
 .bosses .none {
   display: block;
@@ -167,7 +165,7 @@ const format = (n: number) => n.toLocaleString('ko-KR')
       'tick name name trace remove'
       '. diff party . .';
     row-gap: 4px;
-    padding: 6px 8px;
+    padding: 6px 0;
   }
   .bosses .tick { grid-area: tick; }
   .bosses .boss-name { grid-area: name; }

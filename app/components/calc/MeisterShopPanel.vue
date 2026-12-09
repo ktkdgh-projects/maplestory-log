@@ -56,10 +56,8 @@ img {
   min-height: 0;
   overflow-y: auto;
   scrollbar-width: thin;
-  padding: 12px 14px;
-  background: var(--panel);
-  border: 1px solid var(--panel-line);
-  border-radius: 12px;
+  padding: 0;
+  padding-right: max(10px, 0);
 }
 .p-head {
   display: flex;
@@ -111,8 +109,8 @@ img {
   display: none;
   width: 13px;
   height: 13px;
-  background: var(--gain);
-  border: 2px solid var(--bar);
+  background: var(--gold);
+  border: 2px solid var(--page);
   border-radius: 50%;
 }
 .item.got {
@@ -122,7 +120,7 @@ img {
   cursor: default;
 }
 .item.used b {
-  color: var(--gain);
+  color: var(--sub);
   font-size: 13px;
 }
 .item.used .ellipsis {
@@ -137,7 +135,7 @@ img {
   place-items: center;
   width: 26px;
   height: 26px;
-  background: var(--panel);
+  background: var(--win);
   border-radius: 6px;
 }
 .mic img {
@@ -152,9 +150,9 @@ img {
 .npc-tag {
   margin-left: 6px;
   padding: 0 5px;
-  background: color-mix(in srgb, var(--gain) 15%, transparent);
+  background: none;
   border-radius: 4px;
-  color: var(--gain);
+  color: var(--sub);
   font-size: 10.5px;
   font-weight: 700;
 }

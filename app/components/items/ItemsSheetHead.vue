@@ -31,6 +31,9 @@ const columnHelp = computed(() => [
       <span v-if="sheet.characterName" class="link-tag">{{ sheet.characterName }} 연결</span>
       <button type="button" class="text-btn" @click="renaming = true">이름 바꾸기</button>
     </template>
+    <!-- 저장 실패·불러오기 결과는 같은 줄의 늘 잡아 둔 자리에 보여서 표가 밀리지 않는다 -->
+    <p class="status" :class="{ bad: failure }" role="status">{{ failure || notice || '억 단위' }}</p>
+    <button type="button" class="col-help" @click="helpOpen = true">ⓘ 열 설명</button>
     <div class="head-actions">
       <button type="button" class="exclude" :class="{ on: sheet.excluded }" :aria-pressed="sheet.excluded" :disabled="busy" :title="sheet.excluded ? '누르면 이 시트의 구매·강화·판매 금액을 가계부에 넣어요' : '누르면 이 시트의 금액을 가계부에서 모두 빼요'" @click="emit('toggleExcluded')">
         {{ sheet.excluded ? '가계부 미반영' : '가계부 반영' }}
@@ -39,13 +42,6 @@ const columnHelp = computed(() => [
       <button type="button" class="btn ghost compact" :disabled="busy" @click="emit('removeSheet')">시트 삭제</button>
     </div>
   </header>
-  <!-- 저장 실패·불러오기 결과는 늘 자리를 잡아 둔 한 줄에 보여서 표가 밀리지 않는다 -->
-  <div class="status-line">
-    <p class="status" :class="{ bad: failure }" role="status">
-      {{ failure || notice || '금액은 억 단위 · 칸을 눌러 만 단위로 적어요' }}
-    </p>
-    <button type="button" class="col-help" @click="helpOpen = true">ⓘ 열 설명</button>
-  </div>
   <AppModal v-model="helpOpen" title="열 설명" :width="440">
     <dl class="col-list">
       <div v-for="c in columnHelp" :key="c.name"><dt>{{ c.name }}</dt><dd>{{ c.text }}</dd></div>
@@ -54,43 +50,49 @@ const columnHelp = computed(() => [
 </template>
 
 <style scoped>
+/* 이름 바꾸기 입력칸이 열려도 줄 높이가 그대로이게 높이를 고정한다 */
 .head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 10px;
+  min-height: 34px;
 }
 h3 {
   min-width: 0;
   margin: 0;
-  color: var(--gold);
   font-family: var(--f-title);
-  font-size: 22px;
-  font-weight: 400;
+  font-size: 18px;
+  letter-spacing: -0.02em;
 }
 .link-tag {
-  padding: 1px 8px;
-  border: 1px solid var(--api);
-  border-radius: 999px;
-  color: var(--api);
-  font-size: 12px;
+  color: var(--sub);
+  font-size: 13px;
 }
 .text-btn {
   padding: 0;
   background: none;
   border: 0;
   color: var(--sub);
-  font: inherit;
-  font-size: 13px;
-  text-decoration: underline;
+  font: 600 13px var(--f-body);
   cursor: pointer;
+}
+.text-btn:hover {
+  color: var(--text);
 }
 .rename {
   display: flex;
+  align-items: center;
   gap: 6px;
 }
 .rename .field-input {
-  min-height: 36px;
+  width: 200px;
+  min-height: 0;
+  height: 32px;
+}
+.rename .btn {
+  min-height: 0;
+  height: 32px;
 }
 .head-actions {
   display: flex;
@@ -99,16 +101,13 @@ h3 {
   gap: 6px;
   margin-left: auto;
 }
-.status-line {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
 .status {
   flex: 1;
   min-width: 0;
   height: 20px;
-  margin: 0;
+  margin: 0 0 0 8px;
+  font-size: 12.5px;
+  line-height: 20px;
   overflow: hidden;
   color: var(--sub);
   font-size: 12.5px;
@@ -121,18 +120,15 @@ h3 {
 }
 .col-help {
   flex: none;
-  padding: 2px 8px;
+  padding: 0;
   background: none;
-  border: 1px solid var(--panel-line);
-  border-radius: 999px;
+  border: 0;
   color: var(--sub);
-  font: inherit;
-  font-size: 12px;
+  font: 600 12.5px var(--f-body);
   cursor: pointer;
 }
 .col-help:hover {
   color: var(--text);
-  border-color: var(--sub);
 }
 .col-list {
   display: grid;
@@ -144,7 +140,6 @@ h3 {
   gap: 2px;
 }
 .col-list dt {
-  color: var(--gold);
   font-weight: 700;
 }
 .col-list dd {
@@ -153,19 +148,20 @@ h3 {
   font-size: 13.5px;
   line-height: 1.5;
 }
+/* 가계부에 넣는 중이면 주 버튼 색, 뺐으면 조용한 버튼 */
 .exclude {
-  min-height: 30px;
-  padding: 2px 12px;
-  background: color-mix(in srgb, var(--gain) 12%, transparent);
-  border: 1px solid var(--gain);
-  border-radius: 999px;
-  color: var(--gain);
-  font-size: 12px;
+  min-height: 32px;
+  padding: 0 12px;
+  background: var(--gold);
+  border: 1px solid var(--gold);
+  border-radius: 8px;
+  color: var(--on-gold);
+  font: 13px var(--f-title);
   cursor: pointer;
   transition: background var(--fast) ease, border-color var(--fast) ease, color var(--fast) ease;
 }
 .exclude.on {
-  background: var(--bar);
+  background: var(--win);
   border-color: var(--panel-line);
   color: var(--sub);
 }

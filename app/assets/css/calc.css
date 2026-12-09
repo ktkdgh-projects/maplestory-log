@@ -1,29 +1,31 @@
-/* 다른 화면 클래스와 겹치지 않게 calc- 를 붙인다 */
+/* 공략(계산기) 공용 틀. 다른 화면 클래스와 겹치지 않게 calc- 를 붙인다
+   왼쪽 설정 한 기둥 + 오른쪽 결과. 상자 없이 가는 선으로만 나눈다 */
 .calc-layout {
   display: grid;
   flex: 1;
-  grid-template-columns: 380px minmax(0, 1fr);
-  gap: 16px;
+  grid-template-columns: 360px minmax(0, 1fr);
   align-items: start;
   min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
+  padding-right: 10px;
 }
 .calc-layout > * {
   min-width: 0;
 }
 .calc-inputs {
   display: grid;
-  overflow: hidden;
-  background: var(--panel);
-  border: 1px solid var(--panel-line);
-  border-radius: 12px;
+  align-content: start;
+  padding-right: 28px;
 }
 .calc-section {
   display: grid;
-  gap: 8px;
-  padding: 9px 16px 10px;
+  gap: 10px;
+  padding: 16px 0;
   border-bottom: 1px solid var(--panel-line);
+}
+.calc-section:first-child {
+  padding-top: 0;
 }
 .calc-section:last-child {
   border-bottom: 0;
@@ -36,85 +38,80 @@
   color: var(--text);
   font-family: var(--f-title);
   font-size: 15px;
-  font-weight: 400;
-}
-.calc-section-title::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  background: var(--calc);
-  border-radius: 2px;
-  box-shadow: 0 0 6px var(--calc);
+  letter-spacing: -0.01em;
 }
 .calc-section-title small {
   margin-left: auto;
   color: var(--sub);
   font-family: var(--f-body);
-  font-size: 11.5px;
+  font-size: 12px;
+  font-weight: 500;
 }
 .calc-field {
   display: grid;
-  gap: 5px;
+  gap: 6px;
   min-width: 0;
 }
 .calc-label {
   color: var(--sub);
-  font-size: 12px;
+  font-size: 12.5px;
 }
 .calc-inputs .field-input {
-  min-height: 34px;
+  min-height: 36px;
   font-size: 14px;
 }
 .calc-load {
   display: grid;
   gap: 6px;
 }
-.calc-load .app-select .trigger {
-  border-color: color-mix(in srgb, var(--calc) 50%, transparent);
-  background: color-mix(in srgb, var(--calc) 7%, transparent);
-}
 .calc-load-label {
-  color: var(--calc);
-  font-size: 12px;
+  color: var(--sub);
+  font-size: 12.5px;
 }
 .calc-hint {
   margin: 0;
   color: var(--sub);
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.5;
 }
+
+/* 하나만 고르는 것: 세그먼트 */
 .calc-seg {
   display: inline-flex;
   justify-self: start;
+  gap: 2px;
   max-width: 100%;
+  padding: 3px;
   overflow-x: auto;
-  background: var(--field);
+  background: var(--sunk);
   border: 1px solid var(--panel-line);
-  border-radius: 8px;
+  border-radius: 9px;
   scrollbar-width: none;
 }
 .calc-seg button {
-  padding: 6px 12px;
+  padding: 5px 12px;
   background: none;
   border: 0;
-  border-right: 1px solid var(--panel-line);
+  border-radius: 6px;
   color: var(--sub);
   font: inherit;
   font-size: 13px;
+  font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
+  transition: background var(--fast) ease, color var(--fast) ease;
 }
-.calc-seg button:last-child {
-  border-right: 0;
+.calc-seg button:hover:not([aria-pressed="true"]) {
+  color: var(--text);
 }
 .calc-seg button[aria-pressed="true"] {
-  background: var(--calc);
-  color: var(--on-accent);
-  font-weight: 700;
+  background: var(--win);
+  box-shadow: 0 0 0 1px var(--tip-line);
+  color: var(--text);
 }
 .calc-seg.small button {
   padding: 4px 10px;
-  font-size: 12px;
+  font-size: 12.5px;
 }
 .calc-seg.wide {
   display: flex;
@@ -123,10 +120,16 @@
 .calc-seg.wide button {
   flex: 1;
 }
+
+/* 칩 묶음: 기본은 세그먼트처럼 한 트랙 안에 붙여 놓는다(하나만 고르는 것) */
 .calc-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 2px;
+  padding: 3px;
+  background: var(--sunk);
+  border: 1px solid var(--panel-line);
+  border-radius: 9px;
 }
 /* 줄이 바뀌어도 칩 하나만 덩그러니 남지 않게 --cols로 칸 수를 정한다 */
 .calc-chips.grid {
@@ -139,52 +142,106 @@
   padding: 0 4px;
 }
 .calc-chip {
-  height: 30px;
-  padding: 0 12px;
-  background: color-mix(in srgb, var(--tint) 2%, transparent);
-  border: 1px solid var(--panel-line);
-  border-radius: 999px;
+  height: 28px;
+  padding: 0 11px;
+  background: none;
+  border: 0;
+  border-radius: 6px;
   color: var(--sub);
   font: inherit;
-  font-size: 12.5px;
+  font-size: 13px;
+  font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
-  transition: border-color var(--fast) ease, color var(--fast) ease;
+  transition: background var(--fast) ease, color var(--fast) ease;
 }
-.calc-chip:hover:not(:disabled) {
-  border-color: var(--tip-line);
+.calc-chip:hover:not(:disabled, [aria-pressed="true"]) {
   color: var(--text);
 }
 .calc-chip[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--gold) 12%, transparent);
-  border-color: var(--gold);
-  color: var(--gold);
+  background: var(--win);
+  box-shadow: 0 0 0 1px var(--tip-line);
+  color: var(--text);
 }
 .calc-chip:disabled {
   opacity: 0.3;
   cursor: default;
 }
+
+/* 켜고 끄는 것: 체크 상자 */
+.calc-checks {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr));
+  gap: 8px 12px;
+}
+.calc-checks .calc-chip,
+.calc-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  height: auto;
+  min-height: 22px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  color: var(--sub);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.calc-checks .calc-chip::before,
+.calc-check::before {
+  content: "";
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid var(--tip-line);
+  border-radius: 4px;
+  transition: background var(--fast) ease, border-color var(--fast) ease;
+}
+.calc-checks .calc-chip[aria-pressed="true"],
+.calc-check[aria-pressed="true"] {
+  background: none;
+  box-shadow: none;
+  color: var(--text);
+}
+.calc-checks .calc-chip[aria-pressed="true"]::before,
+.calc-check[aria-pressed="true"]::before {
+  background: var(--gold) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E") center / 14px no-repeat;
+  border-color: var(--gold);
+}
+.calc-checks .calc-chip:hover:not(:disabled)::before,
+.calc-check:hover:not(:disabled)::before {
+  border-color: var(--sub);
+}
+
 /* 두 개를 나란히 둘 때 크기가 같게 칸 너비를 꽉 채운다 */
 .calc-stepper {
   display: grid;
-  grid-template-columns: 36px minmax(0, 1fr) 36px;
+  grid-template-columns: 34px minmax(0, 1fr) 34px;
   align-items: center;
   overflow: hidden;
-  background: var(--field);
+  background: var(--sunk);
   border: 1px solid var(--panel-line);
   border-radius: 8px;
 }
 .calc-stepper button {
-  height: 38px;
+  height: 36px;
   background: none;
   border: 0;
   color: var(--sub);
-  font-size: 18px;
+  font-size: 17px;
   cursor: pointer;
   transition: background var(--fast) ease, color var(--fast) ease;
 }
 .calc-stepper button:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--tint) 5%, transparent);
+  background: var(--win);
   color: var(--text);
 }
 .calc-stepper button:disabled {
@@ -193,13 +250,13 @@
 }
 .calc-stepper input {
   width: 100%;
-  height: 38px;
+  height: 36px;
   background: none;
   border: 0;
   border-inline: 1px solid var(--panel-line);
-  color: var(--gold);
+  color: var(--text);
   font-family: var(--f-title);
-  font-size: 20px;
+  font-size: 17px;
   text-align: center;
   appearance: textfield;
 }
@@ -213,92 +270,119 @@
   align-items: center;
   gap: 6px;
   width: 100%;
-  padding: 12px 16px;
+  padding: 14px 0;
   background: none;
   border: 0;
   color: var(--sub);
   font: inherit;
   font-size: 13px;
+  font-weight: 600;
   text-align: left;
   cursor: pointer;
 }
 .calc-fold:hover {
   color: var(--text);
 }
-/* 출처 줄은 결과가 짧아도 맨 아래에 붙게 세로 flex로 쌓는다 */
+
+/* 결과: 출처 줄은 결과가 짧아도 맨 아래에 붙게 세로 flex로 쌓는다 */
 .calc-result {
   position: sticky;
   top: 0;
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 20px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--calc) 8%, transparent), var(--panel) 40%);
-  border: 1px solid var(--win-line);
-  border-radius: 12px;
+  gap: 22px;
+  padding-left: 32px;
+  border-left: 1px solid var(--panel-line);
 }
 .calc-goal {
   margin: 0;
   color: var(--sub);
-  font-family: var(--f-title);
-  font-size: 17px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
 }
-.calc-goal b {
-  color: var(--text);
-  font-weight: 400;
-}
+.calc-goal b,
 .calc-goal span {
   color: var(--text);
-  font-size: 20px;
 }
-.calc-say {
-  margin: 0;
-  font-family: var(--f-title);
-  font-size: 22px;
-  line-height: 1.55;
+/* 큰 결과 숫자 하나 + 옆에 절반·10% 같은 보조 값 */
+.calc-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 14px 44px;
 }
-.calc-say em {
-  color: var(--gold);
-  font-size: 30px;
-  font-style: normal;
+.calc-hero-n {
+  display: grid;
+  gap: 6px;
 }
-.calc-say .s2 {
+.calc-hero-n small {
   color: var(--sub);
-  font-size: 18px;
+  font-size: 13px;
 }
-.calc-say .s2 em {
+.calc-hero-n b {
+  font-family: var(--f-title);
+  font-size: 56px;
+  letter-spacing: -0.045em;
+  line-height: 0.95;
+  white-space: nowrap;
+}
+.calc-hero-n b span {
+  margin: 0 10px;
+  color: var(--faint);
+  font-size: 0.6em;
+  font-weight: 400;
+}
+.calc-hero-side {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-bottom: 4px;
+}
+.calc-hero-side > div {
+  display: grid;
+  grid-template-columns: 124px auto;
+  align-items: baseline;
+  gap: 10px;
+  color: var(--sub);
+  font-size: 13.5px;
+}
+.calc-hero-side dd {
+  margin: 0;
   color: var(--text);
-  font-size: 22px;
-}
-.calc-say .s2 em.bad {
-  color: var(--loss);
+  font-family: var(--f-title);
+  font-size: 17px;
+  white-space: nowrap;
 }
 .calc-caption {
   color: var(--sub);
-  font-size: 12px;
+  font-size: 12.5px;
 }
+/* 숫자 줄: 상자 없이 가는 세로선으로 나눈다 */
 .calc-nums {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: 10px;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
 }
 .calc-num {
   display: grid;
-  gap: 2px;
-  padding: 10px 12px;
-  background: color-mix(in srgb, var(--tint) 2%, transparent);
-  border: 1px solid var(--panel-line);
-  border-radius: 10px;
+  align-content: start;
+  gap: 3px;
+  padding: 0 22px;
+  border-left: 1px solid var(--panel-line);
+}
+.calc-num:first-child {
+  padding-left: 0;
+  border-left: 0;
 }
 .calc-num small {
   color: var(--sub);
-  font-size: 12px;
+  font-size: 12.5px;
 }
 .calc-num b {
   font-family: var(--f-title);
   font-size: 22px;
-  font-variant-numeric: tabular-nums;
-  font-weight: 400;
+  letter-spacing: -0.02em;
 }
 .calc-empty {
   margin: 0;
@@ -311,75 +395,117 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 8px;
-  color: var(--sub);
+  color: var(--faint);
   font-size: 12px;
 }
-/* 한 화면에 맞추는 넓은 화면: 왼쪽 입력만 스크롤되고 오른쪽 결과는 고정 */
+/* 분포 막대(스타포스·잠재 공용) */
+.calc-hist-wrap {
+  display: grid;
+  gap: 6px;
+}
+.calc-hist {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 110px;
+  margin-top: 20px;
+  border-bottom: 1px solid var(--panel-line);
+}
+.calc-hist i {
+  flex: 1;
+  background: var(--gold);
+  border-radius: 3px 3px 0 0;
+}
+.calc-hist i.over {
+  opacity: 0.3;
+}
+.calc-hist .marker {
+  position: absolute;
+  top: -8px;
+  bottom: 0;
+  border-left: 1px dashed var(--text);
+  opacity: 0.6;
+}
+.calc-hist .marker span {
+  position: absolute;
+  top: -18px;
+  left: 5px;
+  color: var(--text);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.calc-hist .marker.flip span {
+  right: 5px;
+  left: auto;
+}
+.calc-axis {
+  display: flex;
+  justify-content: space-between;
+  color: var(--faint);
+  font-size: 11.5px;
+}
+/* 한 화면에 맞추는 넓은 화면: 왼쪽 설정과 오른쪽 결과가 각자 스크롤된다 */
 @media (min-width: 1100px) and (min-height: 700px) {
   .calc-layout {
     align-items: stretch;
     overflow: hidden;
   }
   .calc-inputs {
-    align-content: start;
     min-height: 0;
-    overflow-y: auto;
-    scrollbar-gutter: stable;
-  }
-  .calc-result {
-    position: static;
-    gap: 12px;
-    min-height: 0;
-    padding: 16px 18px;
     overflow-y: auto;
     scrollbar-gutter: stable;
     scrollbar-width: thin;
+    padding-right: 10px;
   }
-  .calc-num {
-    padding: 8px 12px;
-  }
-  .calc-num b {
-    font-size: 20px;
+  .calc-result {
+    position: static;
+    gap: 20px;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+    padding-right: 10px;
   }
 }
 @media (max-width: 900px) {
   .calc-layout {
     grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .calc-inputs {
+    padding-right: 0;
   }
   /* 손가락으로 누르기 쉽게 칩·세그먼트 버튼을 키운다 */
   .calc-chip {
-    height: 36px;
+    height: 34px;
   }
   .calc-seg button {
-    min-height: 36px;
-  }
-  .calc-section {
-    padding: 12px 14px 14px;
-  }
-  .calc-say {
-    font-size: 19px;
-  }
-  .calc-say em {
-    font-size: 25px;
-  }
-  .calc-say .s2 {
-    font-size: 16px;
-  }
-  .calc-say .s2 em {
-    font-size: 19px;
-  }
-  .calc-nums {
-    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-    gap: 8px;
-  }
-  .calc-num b {
-    font-size: 19px;
+    min-height: 34px;
   }
   .calc-result {
     position: static;
-    gap: 12px;
-    padding: 14px;
+    gap: 16px;
+    padding: 0 0 16px;
+    border-left: 0;
+    border-bottom: 1px solid var(--panel-line);
     /* 휴대폰에선 결과를 위로 올린다 */
     order: -1;
+  }
+  .calc-hero-n b {
+    font-size: 44px;
+  }
+  .calc-nums {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 0;
+  }
+  .calc-num:nth-child(odd) {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .calc-num {
+    padding: 0 14px;
   }
 }

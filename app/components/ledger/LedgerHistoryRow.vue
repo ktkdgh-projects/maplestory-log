@@ -77,19 +77,10 @@ const groupKey = (name: string) => `${props.row.key}:${name}`
 .loss {
   color: var(--loss);
 }
-/* 줄 + 펼친 내역을 한 카드로. 열리면 테두리가 이어진다 */
+/* 상자 없이 줄마다 가는 선. 펼친 내역은 그 아래 옅은 바탕 */
 .grp {
   overflow: hidden;
-  background: var(--panel);
-  border: 1px solid var(--panel-line);
-  border-left: 3px solid var(--c);
-  border-radius: 8px;
-  transition: border-color var(--normal) ease, box-shadow var(--normal) ease;
-}
-.grp.open {
-  border-color: color-mix(in srgb, var(--c) 55%, var(--panel-line));
-  border-left-color: var(--c);
-  box-shadow: 0 6px 18px rgb(0 0 0 / 0.25);
+  border-bottom: 1px solid var(--panel-line);
 }
 .row {
   display: grid;
@@ -135,16 +126,16 @@ const groupKey = (name: string) => `${props.row.key}:${name}`
   background: color-mix(in srgb, var(--loss) 12%, transparent);
   color: var(--loss);
 }
-.grp.base {
-  background: repeating-linear-gradient(135deg, var(--panel), var(--panel) 8px, color-mix(in srgb, var(--tint) 1.5%, transparent) 8px, color-mix(in srgb, var(--tint) 1.5%, transparent) 16px);
+.grp.base .what b {
+  color: var(--sub);
 }
 .row-main {
   display: grid;
   grid-template-columns: 30px minmax(0, 1fr) auto 120px;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   min-width: 0;
-  padding: 7px 4px 7px 10px;
+  padding: 9px 0;
   background: none;
   border: 0;
   color: var(--text);
@@ -155,20 +146,22 @@ const groupKey = (name: string) => `${props.row.key}:${name}`
 .row-main:disabled {
   cursor: default;
 }
-.row-main:not(:disabled):hover {
-  background: color-mix(in srgb, var(--tint) 3%, transparent);
+.row-main:not(:disabled):hover .title {
+  color: var(--gold);
 }
 .ic {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
-  background: color-mix(in srgb, var(--c) 14%, var(--bar));
-  border-radius: 7px;
-  color: var(--c);
+  width: 30px;
+  height: 30px;
+  background: var(--win);
+  border: 1px solid var(--panel-line);
+  border-radius: 8px;
+  color: var(--sub);
 }
 .ic.item {
   background: none;
+  border: 0;
 }
 .ic img {
   width: 24px;
@@ -197,6 +190,7 @@ const groupKey = (name: string) => `${props.row.key}:${name}`
 }
 .what b {
   font-size: 14px;
+  transition: color var(--fast) ease;
 }
 .what small {
   color: var(--sub);
@@ -249,18 +243,19 @@ const groupKey = (name: string) => `${props.row.key}:${name}`
   display: grid;
   gap: 1px;
   min-height: 0;
-  margin: 0;
-  padding: 0 2px 0 48px;
+  margin: 0 0 0 42px;
+  padding: 0 10px;
   overflow: hidden;
-  background: color-mix(in srgb, var(--sunk) 35%, transparent);
+  background: var(--sunk);
+  border-radius: 8px;
   list-style: none;
   font-size: 12.5px;
   opacity: 0;
   transition: opacity var(--normal) ease, padding var(--normal) var(--ease-out);
 }
 .grp.open .children {
+  margin-bottom: 8px;
   padding-block: 6px 8px;
-  border-top: 1px dashed var(--panel-line);
   opacity: 1;
 }
 /* 위 줄과 같은 칸: 그림 · 이름 · 금액 · 잔액 자리 · 지우기 */
@@ -280,7 +275,7 @@ const groupKey = (name: string) => `${props.row.key}:${name}`
   justify-self: center;
   width: 6px;
   height: 6px;
-  background: var(--c);
+  background: var(--faint);
   border-radius: 50%;
 }
 .child-label {
@@ -293,7 +288,6 @@ const groupKey = (name: string) => `${props.row.key}:${name}`
     grid-template-areas: "ic title title" "ic detail amt";
     column-gap: 8px;
     row-gap: 1px;
-    padding: 7px 2px 7px 8px;
   }
   .row-main > .ic {
     grid-area: ic;
@@ -321,7 +315,7 @@ const groupKey = (name: string) => `${props.row.key}:${name}`
     padding-right: 4px;
   }
   .children {
-    padding-left: 12px;
+    margin-left: 0;
   }
   .children li {
     grid-template-columns: 20px minmax(0, 1fr) auto 36px;

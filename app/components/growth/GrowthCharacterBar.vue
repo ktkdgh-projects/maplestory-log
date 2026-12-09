@@ -149,23 +149,26 @@ function askRemove(c: TrackedCharacter) {
   display: flex;
   align-items: stretch;
   overflow: hidden;
-  background: var(--panel);
-  border: 1px solid var(--panel-line);
-  border-radius: 8px;
-  transition: border-color var(--fast) ease, box-shadow var(--fast) ease;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  transition: border-color var(--fast) ease, background var(--fast) ease;
+}
+.chip:hover {
+  background: var(--win);
 }
 .chip.dragging {
   opacity: 0.5;
 }
 .chip.active {
-  border-color: var(--gold);
-  box-shadow: var(--glow);
+  background: var(--win);
+  border-color: var(--tip-line);
 }
 .pick {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 0 10px 0 0;
+  gap: 8px;
+  padding: 2px 12px 2px 2px;
   background: none;
   border: 0;
   color: var(--text);
@@ -173,7 +176,8 @@ function askRemove(c: TrackedCharacter) {
   cursor: pointer;
 }
 .face {
-  width: 44px;
+  width: 40px;
+  border-radius: 8px;
 }
 .name {
   font-family: var(--f-title);
@@ -184,18 +188,15 @@ small {
   font-size: 12px;
 }
 .main {
-  padding: 0 6px;
-  background: var(--gold);
-  border-radius: 999px;
-  color: var(--on-gold);
-  font-size: 11px;
+  color: var(--gold);
+  font-size: 12px;
+  font-weight: 700;
 }
 .remove {
   padding: 0 10px;
   background: none;
   border: 0;
-  border-left: 1px solid var(--panel-line);
-  color: var(--sub);
+  color: var(--faint);
   font-size: 16px;
   cursor: pointer;
 }
@@ -203,20 +204,20 @@ small {
   color: var(--loss);
 }
 .add {
-  padding: 0 14px;
+  padding: 0 10px;
   background: none;
-  border: 1px dashed var(--panel-line);
+  border: 0;
   border-radius: 8px;
   color: var(--sub);
   font: inherit;
-  font-size: 14px;
+  font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
   transition: color var(--fast) ease, border-color var(--fast) ease;
   min-height: 44px;
 }
 .add:hover {
-  border-color: var(--gold);
-  color: var(--gold);
+  color: var(--text);
 }
 .picker {
   display: grid;

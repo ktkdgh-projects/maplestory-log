@@ -38,22 +38,20 @@ async function show() {
 
 <style scoped>
 .summary-btn {
-  min-height: 34px;
-  padding: 0 14px;
-  background: color-mix(in srgb, var(--gold) 10%, transparent);
-  border: 1px solid var(--gold);
-  border-radius: 999px;
-  color: var(--gold);
+  min-height: 32px;
+  padding: 0 4px;
+  background: none;
+  border: 0;
+  color: var(--sub);
   font: 14px var(--f-title);
   white-space: nowrap;
   cursor: pointer;
   transition: background var(--fast) ease;
 }
 .summary-btn:hover {
-  background: color-mix(in srgb, var(--gold) 20%, transparent);
+  color: var(--text);
 }
 .summary-btn.failed {
-  border-color: var(--loss);
   color: var(--loss);
 }
 </style>

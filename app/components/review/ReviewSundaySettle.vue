@@ -69,10 +69,6 @@ function queue<T>(job: () => Promise<T>): Promise<T> {
   display: grid;
   gap: 10px;
   align-content: start;
-  padding: 14px;
-  background: linear-gradient(160deg, color-mix(in srgb, var(--gain) 12%, transparent), var(--panel) 60%);
-  border: 1px solid color-mix(in srgb, var(--gain) 45%, transparent);
-  border-radius: 12px;
 }
 h4 {
   display: flex;
@@ -80,14 +76,13 @@ h4 {
   gap: 8px;
   margin: 0;
   font-family: var(--f-title);
-  font-size: 17px;
-  font-weight: 400;
+  font-size: 15px;
 }
 h4 small {
-  margin-left: auto;
   color: var(--sub);
   font-family: var(--f-body);
-  font-size: 11.5px;
+  font-size: 12.5px;
+  font-weight: 500;
 }
 .small {
   margin: 0;
@@ -96,11 +91,12 @@ h4 small {
 .big {
   margin: 0;
   font-family: var(--f-title);
-  font-size: 20px;
+  font-size: 18px;
 }
 .big em {
   color: var(--gain);
-  font-size: 28px;
+  font-size: 30px;
+  letter-spacing: -0.03em;
   font-style: normal;
 }
 .big em.loss {
@@ -122,14 +118,12 @@ h4 small {
 }
 .lines {
   display: grid;
-  gap: 4px;
+  border-top: 1px solid var(--panel-line);
 }
 .more {
   justify-self: start;
-  padding: 6px 12px;
-  border: 1px solid color-mix(in srgb, var(--gain) 55%, transparent);
-  border-radius: 8px;
-  color: var(--gain);
+  padding: 2px 0;
+  color: var(--gold);
   font-size: 13px;
   font-weight: 700;
   text-decoration: none;

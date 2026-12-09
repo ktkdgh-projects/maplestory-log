@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import type { BossClear, DropSale, FragmentInfo, HuntEntry, ItemFlow, ItemFlowLine, MesoEntry } from '#shared/types'
+import type { BossClear, DropSale, FragmentInfo, FragmentUse, HuntEntry, ItemFlow, ItemFlowLine, MesoEntry } from '#shared/types'
 import { ITEM_FLOW_LABELS } from '#shared/data/mesoEntries'
 import { dayIncome, dayNet, fragmentSales, mesoPerHour, summarizeLedger, type LedgerDay } from '#shared/calc/ledger'
 import { dropSaleNet, mesoEntryDelta } from '#shared/calc/meso'
 import { clearMeso } from '#shared/calc/boss'
+import { bossPeriod } from '#shared/data/bosses'
 
 export type LedgerSummaryKind = 'net' | 'hunt' | 'boss' | 'item'
-export interface LedgerPart { hunts: HuntEntry[], clears: BossClear[], items: ItemFlow[], itemLines: ItemFlowLine[], sales: DropSale[], entries: MesoEntry[] }
+export interface LedgerPart { hunts: HuntEntry[], clears: BossClear[], items: ItemFlow[], itemLines: ItemFlowLine[], sales: DropSale[], entries: MesoEntry[], fragmentUses: FragmentUse[] }
 type Scope = 'month' | 'week'
 type Tone = 'gain' | 'loss' | ''
 
@@ -22,13 +23,10 @@ const count = (n: number, unit: string) => `${n.toLocaleString('ko-KR')}${unit}`
 const rounded = (n: number) => formatKoreanNumber(floorMeso(n))
 const toneOf = (n: number): Tone => (n < 0 ? 'loss' : n > 0 ? 'gain' : '')
 
-const EXP = 'var(--exp)'
-const API = 'var(--api)'
-const CALC = 'var(--calc)'
 const GAIN = 'var(--gain)'
 const LOSS = 'var(--loss)'
+// 막대·강조는 종류마다 색을 나누지 않고 강조 색 하나로 그린다
 const GOLD = 'var(--gold)'
-const FRAGMENT = '#b79cff'
 const FRAGMENT_ICON = '/icons/sol-erda-fragment.png'
 
 interface Term { label: string, text: string, c: string }
@@ -45,7 +43,8 @@ interface View {
   op: '+' | '−'
   boxes: [string, string][]
   bars: Bar[]
-  chart: { title: string, days: { date: string, value: number }[] }
+  // 막대마다 label이 있으면 그 이름을 막대 아래에 적는다(보스는 주·캐릭터별). 없으면 날짜별
+  chart: { title: string, unit: string, days: { date: string, value: number, label?: string }[] }
   log: { title: string, total: string, empty: string, rows: Row[] }
   link: { to: string, label: string } | null
 }
@@ -71,11 +70,11 @@ function build(scopeKey: Scope): View {
   if (props.kind === 'hunt') {
     const sojaebi = v.minutes / SOJAEBI_MINUTES
     return {
-      title: '사냥', tone: EXP, value: plus(v.huntMeso + sold.meso), loss: false, op: '+', link: null,
-      terms: [{ label: '사냥 메소', text: plus(v.huntMeso), c: EXP }, { label: `조각 판매 ${count(sold.count, '개')}`, text: plus(sold.meso), c: FRAGMENT }, { label: '사냥 수입', text: plus(v.huntMeso + sold.meso), c: GOLD }],
+      title: '사냥', tone: GOLD, value: plus(v.huntMeso + sold.meso), loss: false, op: '+', link: null,
+      terms: [{ label: '사냥 메소', text: plus(v.huntMeso), c: GOLD }, { label: `조각 판매 ${count(sold.count, '개')}`, text: plus(sold.meso), c: GOLD }, { label: '사냥 수입', text: plus(v.huntMeso + sold.meso), c: GOLD }],
       boxes: [['소재비', count(sojaebi, '개')], ['시간당', rounded(mesoPerHour(v.huntMeso, v.minutes) ?? 0)], ['소재 1개당', sojaebi ? rounded(v.huntMeso / sojaebi) : '-'], ['주문의 흔적', count(v.traces, '개')]],
       bars: [],
-      chart: { title: '날짜별 사냥 메소', days: series(d => d.huntMeso) },
+      chart: { title: '날짜별 사냥 메소', unit: '날', days: series(d => d.huntMeso) },
       log: {
         title: '사냥 기록', total: count(part.hunts.length, '번'), empty: '사냥 기록이 없어요',
         rows: part.hunts.map(h => ({
@@ -90,17 +89,25 @@ function build(scopeKey: Scope): View {
 
   if (props.kind === 'boss') {
     const loot = part.clears.flatMap(c => c.loot)
+    // 주간 보스는 일주일에 한 번이라 날짜가 아니라 주(목요일 시작)로 묶는다. 한 주만 볼 때는 캐릭터별로
+    const weekOf = (c: BossClear) => bossPeriod('weekly', c.date)
+    const [from, to] = props.ranges[scopeKey]
+    const weeks: string[] = []
+    for (let w = bossPeriod('weekly', from); w <= to; w = addDays(w, 7)) weeks.push(w)
+    const chartDays = scopeKey === 'month'
+      ? weeks.map(w => ({ date: w, label: `${formatDay(w)}~`, value: part.clears.filter(c => weekOf(c) === w).reduce((n, c) => n + clearMeso(c), 0) }))
+      : grouped(part.clears, c => c.name, clearMeso).map(g => ({ date: g.name, label: g.name, value: g.amount }))
     return {
-      title: '보스', tone: API, value: plus(v.bossMeso), loss: false, op: '+', link: { to: '/ledger/bosses', label: '보스 수입 →' },
-      terms: [{ label: '결정석', text: plus(v.bossMeso - v.bossLoot), c: API }, { label: '물욕템 판매', text: plus(v.bossLoot), c: FRAGMENT }, { label: '보스 수입', text: plus(v.bossMeso), c: GOLD }],
+      title: '보스', tone: GOLD, value: plus(v.bossMeso), loss: false, op: '+', link: { to: '/ledger/bosses', label: '보스 수입 →' },
+      terms: [{ label: '결정석', text: plus(v.bossMeso - v.bossLoot), c: GOLD }, { label: '물욕템 판매', text: plus(v.bossLoot), c: GOLD }, { label: '보스 수입', text: plus(v.bossMeso), c: GOLD }],
       boxes: [['잡은 보스', count(v.clears, '마리') + (v.monthlyClears ? ` (월간 ${v.monthlyClears})` : '')], ['1마리 평균', v.clears ? rounded(v.bossMeso / v.clears) : '-'], ['뜬 물욕템', count(loot.length, '개')], ['안 판 물욕템', count(loot.filter(l => l.price === null).length, '개')]],
       bars: [],
-      chart: { title: '날짜별 보스 수입', days: series(d => d.bossMeso) },
+      chart: scopeKey === 'month' ? { title: '주별 보스 수입', unit: '주', days: chartDays } : { title: '캐릭터별 보스 수입', unit: '캐릭터', days: chartDays },
       log: {
         title: '보스 기록', total: count(v.clears, '마리'), empty: '잡은 보스가 없어요',
-        // 하루에 여러 마리를 잡으므로 캐릭터별 한 줄로 묶고, 뜬 물욕템은 메모 자리에 적는다
-        rows: grouped(part.clears, c => `${c.date}|${c.name}`, clearMeso).map(g => ({
-          date: g.items[0]!.date, delta: g.amount, icon: null, mark: g.items[0]!.name.slice(0, 1), title: g.items[0]!.name,
+        // 주마다 캐릭터별 한 줄로 묶고(주 첫날 목요일 자리에), 뜬 물욕템은 메모 자리에 적는다
+        rows: grouped(part.clears, c => `${weekOf(c)}|${c.name}`, clearMeso).map(g => ({
+          date: weekOf(g.items[0]!), delta: g.amount, icon: null, mark: g.items[0]!.name.slice(0, 1), title: g.items[0]!.name,
           tag: count(g.items.length, '마리'),
           detail: g.items.map(c => bossLabel(c.bossId, c.difficulty)).join(', '),
           memo: g.items.flatMap(c => c.loot.map(l => l.item)).join(', '),
@@ -116,7 +123,7 @@ function build(scopeKey: Scope): View {
       terms: [{ label: '판 메소', text: plus(v.itemEarned), c: GAIN }, { label: '쓴 메소', text: minus(v.itemSpent), c: LOSS }, { label: '장비 손익', text: formatSigned(net), c: net < 0 ? LOSS : GOLD }],
       boxes: [],
       bars: [cost('구매', LOSS, v.itemBought), cost('강화', GOLD, v.itemEnhanced), gain('판매', GAIN, v.itemEarned)],
-      chart: { title: '날짜별 장비 손익', days: series(d => d.itemEarned - d.itemSpent) },
+      chart: { title: '날짜별 장비 손익', unit: '날', days: series(d => d.itemEarned - d.itemSpent) },
       log: {
         title: '장비 기록', total: count(part.itemLines.length, '건'), empty: '장비 결산에 적은 금액이 없어요',
         rows: part.itemLines.map(l => ({ date: l.date, delta: l.amount, icon: l.icon, mark: l.name.slice(0, 1), title: l.name, tag: ITEM_FLOW_LABELS[l.kind], detail: '', memo: '' })),
@@ -138,8 +145,8 @@ function build(scopeKey: Scope): View {
     title: '순수익', tone: GOLD, value: formatSigned(dayNet(v)), loss: dayNet(v) < 0, op: '−', link: null,
     terms: [{ label: '번 돈', text: plus(income), c: GAIN }, { label: '쓴 돈', text: minus(spent), c: LOSS }, { label: '순수익', text: formatSigned(dayNet(v)), c: dayNet(v) < 0 ? LOSS : GOLD }],
     boxes: [],
-    bars: [gain('사냥', EXP, v.huntMeso), gain('보스', API, v.bossMeso), gain('직접 등록 수입', CALC, v.entryIn + v.saleMeso), gain('장비 판매', GAIN, v.itemEarned), cost('장비 구매·강화', LOSS, v.itemSpent), cost('직접 등록 지출', LOSS, v.entryOut)],
-    chart: { title: '날짜별 순수익', days: series(dayNet) },
+    bars: [gain('사냥', GOLD, v.huntMeso), gain('보스', GOLD, v.bossMeso), gain('직접 등록 수입', GOLD, v.entryIn + v.saleMeso), gain('장비 판매', GAIN, v.itemEarned), cost('장비 구매·강화', LOSS, v.itemSpent), cost('직접 등록 지출', LOSS, v.entryOut)],
+    chart: { title: '날짜별 순수익', unit: '날', days: series(dayNet) },
     log: { title: '직접 등록 내역', total: `들어온 ${plus(v.entryIn + v.saleMeso)} · 나간 ${minus(v.entryOut)}`, empty: '직접 등록한 기록이 없어요', rows: entryRows },
   }
 }
@@ -154,11 +161,12 @@ const chart = computed(() => {
   const days = view.value.chart.days
   const peak = Math.max(1, ...days.map(d => Math.abs(d.value)))
   const recorded = days.filter(d => d.value)
-  const best = recorded.reduce<{ date: string, value: number } | null>((top, d) => (!top || d.value > top.value ? d : top), null)
+  const best = recorded.reduce<{ date: string, value: number, label?: string } | null>((top, d) => (!top || d.value > top.value ? d : top), null)
   return {
     bars: days.map(d => ({ ...d, height: Math.abs(d.value) / peak * 100 })),
-    best: best ? `가장 많은 날 ${formatDay(best.date)} ${formatSigned(best.value)}` : '기록이 없어요',
-    average: recorded.length ? `기록한 ${recorded.length}일 평균 ${formatSigned(floorMeso(recorded.reduce((n, d) => n + d.value, 0) / recorded.length))}` : '',
+    labeled: days.some(d => d.label),
+    best: best ? `가장 많은 ${view.value.chart.unit} ${best.label ?? formatDay(best.date)} ${formatSigned(best.value)}` : '기록이 없어요',
+    average: recorded.length ? `${recorded.length}${view.value.chart.unit === '날' ? '일' : view.value.chart.unit === '주' ? '주' : '명'} 평균 ${formatSigned(floorMeso(recorded.reduce((n, d) => n + d.value, 0) / recorded.length))}` : '',
   }
 })
 // 기록을 날짜별로 묶어 최근 날부터, 날 안에서는 금액이 큰 순서로
@@ -173,6 +181,7 @@ const timeline = computed(() => [...Map.groupBy(view.value.log.rows, r => r.date
   })))
 const sold = computed(() => fragmentSales(props.parts[scope.value].sales, props.parts[scope.value].entries))
 const eaten = computed(() => props.parts[scope.value].hunts.reduce((n, h) => n + h.fragments, 0))
+const usedFragments = computed(() => props.parts[scope.value].fragmentUses.reduce((n, u) => n + u.count, 0))
 </script>
 
 <template>
@@ -207,6 +216,7 @@ const eaten = computed(() => props.parts[scope.value].hunts.reduce((n, h) => n +
       <img :src="FRAGMENT_ICON" alt="">
       <span class="box"><small>먹은 조각</small><b>{{ count(eaten, '개') }}</b></span>
       <span class="box"><small>판 조각</small><b>{{ count(sold.count, '개') }}</b></span>
+      <span class="box"><small>쓴 조각</small><b>{{ count(usedFragments, '개') }}</b></span>
       <span class="box"><small>안 판 조각</small><b>{{ count(fragments?.left ?? 0, '개') }}</b></span>
       <span class="box"><small>최근 개당</small><b>{{ fragments?.price ? rounded(fragments.price) : '-' }}</b></span>
     </div>
@@ -214,17 +224,19 @@ const eaten = computed(() => props.parts[scope.value].hunts.reduce((n, h) => n +
     <section class="panel">
       <header><h3>{{ view.chart.title }}</h3><small>{{ chart.best }}<template v-if="chart.average"> · {{ chart.average }}</template></small></header>
       <div class="chart" :style="{ '--c': kind === 'item' ? GAIN : view.tone }">
-        <i v-for="d in chart.bars" :key="d.date" :class="{ loss: d.value < 0, none: !d.value }" :style="{ height: `${d.height}%` }" :title="`${formatDay(d.date)} ${formatSigned(d.value)}`" />
+        <i v-for="d in chart.bars" :key="d.date" :class="{ loss: d.value < 0, none: !d.value }" :style="{ height: `${d.height}%` }" :title="`${d.label ?? formatDay(d.date)} ${formatSigned(d.value)}`" />
       </div>
-      <div class="axis"><span>{{ formatDay(ranges[scope][0]) }}</span><span>{{ formatDay(ranges[scope][1]) }}</span></div>
+      <div v-if="chart.labeled" class="axis labels"><span v-for="d in chart.bars" :key="d.date">{{ d.label }}</span></div>
+      <div v-else class="axis"><span>{{ formatDay(ranges[scope][0]) }}</span><span>{{ formatDay(ranges[scope][1]) }}</span></div>
     </section>
 
     <section class="panel">
       <header><h3>{{ view.log.title }}</h3><small>{{ view.log.total }}</small></header>
       <ol class="timeline">
         <li v-for="day in timeline" :key="day.date" class="day">
-          <div class="day-date" :title="formatDay(day.date)">
-            <b>{{ day.day }}</b><small>{{ day.weekday }}</small>
+          <div class="day-date" :title="kind === 'boss' ? `${formatDay(day.date)} 주` : formatDay(day.date)">
+            <b v-if="kind === 'boss'" class="week">{{ formatDay(day.date) }}~</b>
+            <b v-else>{{ day.day }}</b><small>{{ kind === 'boss' ? '주' : day.weekday }}</small>
             <span v-if="day.rows.length > 1" :class="toneOf(day.total)">{{ formatSigned(day.total, formatShortNumber) }}</span>
           </div>
           <ul>
@@ -281,12 +293,10 @@ const eaten = computed(() => props.parts[scope.value].hunts.reduce((n, h) => n +
   text-overflow: ellipsis;
 }
 .periods button[aria-selected="true"] {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 16%, var(--panel)), var(--panel));
-  border-color: var(--c);
+  background: var(--win);
+  border-color: var(--gold);
+  box-shadow: inset 0 0 0 1px var(--gold);
   color: var(--text);
-}
-.periods button[aria-selected="true"] b {
-  color: var(--c);
 }
 .periods b.loss,
 .periods button[aria-selected="true"] b.loss {
@@ -305,12 +315,13 @@ const eaten = computed(() => props.parts[scope.value].hunts.reduce((n, h) => n +
   gap: 1px;
   min-width: 0;
   padding: 8px 10px;
-  background: color-mix(in srgb, var(--c) 9%, var(--panel));
-  border: 1px solid color-mix(in srgb, var(--c) 35%, var(--panel-line));
+  background: var(--sunk);
+  border: 1px solid var(--panel-line);
   border-radius: 10px;
 }
 .term.result {
-  border-color: var(--c);
+  background: var(--win);
+  border-color: var(--tip-line);
 }
 .term small {
   overflow: hidden;
@@ -321,7 +332,7 @@ const eaten = computed(() => props.parts[scope.value].hunts.reduce((n, h) => n +
 }
 .term b {
   overflow: hidden;
-  color: var(--c);
+  color: var(--text);
   font-family: var(--f-title);
   font-size: 16px;
   font-weight: 400;
@@ -422,13 +433,13 @@ const eaten = computed(() => props.parts[scope.value].hunts.reduce((n, h) => n +
 
 .frag {
   display: grid;
-  grid-template-columns: 28px repeat(4, minmax(0, 1fr));
+  grid-template-columns: 28px repeat(5, minmax(0, 1fr));
   align-items: center;
   gap: 10px;
   margin-top: 8px;
   padding: 8px 12px;
-  background: color-mix(in srgb, #b79cff 9%, var(--panel));
-  border: 1px solid color-mix(in srgb, #b79cff 30%, var(--panel-line));
+  background: var(--sunk);
+  border: 1px solid var(--panel-line);
   border-radius: 10px;
 }
 .frag img {
@@ -493,6 +504,21 @@ const eaten = computed(() => props.parts[scope.value].hunts.reduce((n, h) => n +
   color: var(--sub);
   font-size: 11px;
 }
+/* 막대마다 이름을 적을 땐 막대와 같은 너비로 나눈다 */
+.axis.labels {
+  gap: 2px;
+}
+.axis.labels span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-align: center;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.day-date .week {
+  font-size: 13px;
+}
 
 /* 기간을 바꿔도 창 높이가 그대로이게 타임라인은 정해진 높이 안에서 굴린다 */
 .timeline {
@@ -502,6 +528,7 @@ const eaten = computed(() => props.parts[scope.value].hunts.reduce((n, h) => n +
   overflow-y: auto;
   list-style: none;
   scrollbar-width: thin;
+  padding-right: max(10px, 6px);
 }
 /* 왼쪽에 날짜, 그 옆 세로 선과 점으로 날들을 이어 흐름을 보여 준다 */
 .day {

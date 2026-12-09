@@ -24,7 +24,8 @@ export default defineNuxtConfig({
     },
   },
 
-  css: ['~/assets/css/tokens.css', '~/assets/css/base.css', '~/assets/css/calc.css'],
+  // 글꼴은 Pretendard를 직접 싣는다(쓰는 글자 조각만 받는 동적 서브셋). 로고만 Do Hyeon
+  css: ['pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css', '~/assets/css/font-title.css', '~/assets/css/tokens.css', '~/assets/css/base.css', '~/assets/css/calc.css'],
 
   // 폴더는 묶음용. 파일 이름이 곧 태그 이름 (ui/AppModal.vue → <AppModal>)
   components: [{ path: '~/components', pathPrefix: false }],
@@ -36,7 +37,7 @@ export default defineNuxtConfig({
       title: '메이플스토리로그',
       meta: [
         { name: 'description', content: '메이플스토리 캐릭터의 하루하루를 게임 화면처럼 기록하는 개인 기록장' },
-        { name: 'theme-color', content: '#141828' },
+        { name: 'theme-color', content: '#0f1115' },
       ],
       link: [
         { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
@@ -44,7 +45,7 @@ export default defineNuxtConfig({
         { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
         {
           rel: 'stylesheet',
-          href: 'https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Nanum+Gothic:wght@400;700;800&family=Silkscreen&display=swap',
+          href: 'https://fonts.googleapis.com/css2?family=Do+Hyeon&text=%EB%A9%94%EC%9D%B4%ED%94%8C%EC%8A%A4%ED%86%A0%EB%A6%AC%EB%A1%9C%EA%B7%B8&display=swap',
         },
       ],
     },

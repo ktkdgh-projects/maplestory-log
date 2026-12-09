@@ -3,13 +3,14 @@ import type { SnapshotsResponse, TrackedCharacter } from '#shared/types'
 import { summarizeGrowth, toGrowthDays } from '#shared/calc/growth'
 
 const RANGES = [7, 14, 30]
-const VIEWS = [{ key: 'field', label: '필드' }, { key: 'table', label: '날짜별 표' }] as const
+const VIEWS = [{ value: 'graph', label: '그래프' }, { value: 'table', label: '날짜별 표' }] as const
+const RANGE_OPTIONS = RANGES.map(r => ({ value: r, label: `${r}일` }))
 const POLL_MS = 3000
 
 const { me } = await useMe()
 const route = useRoute()
 const range = ref(14)
-const view = ref<typeof VIEWS[number]['key']>('field')
+const view = ref<typeof VIEWS[number]['value']>('graph')
 const ocid = ref(me.value?.main?.ocid ?? '')
 
 // ?name=으로 들어오면 로그인 없이 그 캐릭터를 보고, 아니면 로그인한 사람의 추적 캐릭터를 본다
@@ -88,7 +89,8 @@ useHead({ title: '성장 기록 · 메이플스토리로그' })
 </script>
 
 <template>
-  <GameWindow v-if="!searchName && !me?.main" title="성장 기록" sub="캐릭터 이름만 있으면 로그인 없이 볼 수 있어요" accent="green">
+  <PageFrame v-if="!searchName && !me?.main" title="성장 기록">
+    <template #actions>캐릭터 이름만 있으면 로그인 없이 볼 수 있어요</template>
     <div class="gate">
       <section class="about">
         <NpcSay tone="var(--gain)">누구 기록이 궁금하세요? 이름을 알려 주시면 <b>경험치·전투력 변화</b>를 보여 드릴게요.</NpcSay>
@@ -152,24 +154,21 @@ useHead({ title: '성장 기록 · 메이플스토리로그' })
         </svg>
       </form>
     </div>
-  </GameWindow>
+  </PageFrame>
 
-  <GameWindow v-else class="fit" :title="`${data?.character?.name ?? (searchName || me?.main?.name)}의 성장 기록`" accent="green" fill>
-    <template #sub>
+  <PageFrame v-else class="fit" :title="`${data?.character?.name ?? (searchName || me?.main?.name)}의 성장 기록`">
+    <template #actions>
       <span v-if="data?.pending">지난 기록 채우는 중 · {{ data.pending }}일 남음</span>
       <span v-else-if="searchName">검색한 캐릭터 · 오늘은 실시간</span>
       <span v-else>매일 새벽 4시 저장 · 오늘은 실시간</span>
     </template>
 
-    <GrowthCharacterBar v-if="own" v-model="ocid" :tracked="tracked" :max="MAX_TRACKED_CHARACTERS" @changed="refreshTracked" />
-    <p v-else-if="me?.main" class="muted small"><NuxtLink to="/growth">← 내 캐릭터 성장 기록으로</NuxtLink></p>
-
     <div class="toolbar">
-      <div class="group" role="group" aria-label="기간">
-        <MenuButton v-for="r in RANGES" :key="r" :active="range === r" @click="range = r">{{ r }}일</MenuButton>
-      </div>
-      <div class="group" role="group" aria-label="보기">
-        <MenuButton v-for="v in VIEWS" :key="v.key" :active="view === v.key" @click="view = v.key">{{ v.label }}</MenuButton>
+      <GrowthCharacterBar v-if="own" v-model="ocid" :tracked="tracked" :max="MAX_TRACKED_CHARACTERS" class="chars" @changed="refreshTracked" />
+      <p v-else-if="me?.main" class="back"><NuxtLink to="/growth">← 내 캐릭터 성장 기록으로</NuxtLink></p>
+      <div class="views">
+        <CharacterSeg v-model="range" label="기간" :options="RANGE_OPTIONS" />
+        <CharacterSeg v-model="view" label="보기" :options="[...VIEWS]" />
       </div>
     </div>
 
@@ -180,7 +179,6 @@ useHead({ title: '성장 기록 · 메이플스토리로그' })
     <!-- 처음 받는 동안은 빈 기록 안내 대신 자리만 잡아 둔다 -->
     <div v-else-if="!data && status !== 'success'" class="stage" aria-busy="true" aria-label="불러오는 중">
       <div class="skeleton" style="height: 190px" />
-      <div class="skeleton" style="height: 64px" />
       <div class="skeleton" style="height: 118px" />
     </div>
     <p v-else-if="!days.length" class="muted">
@@ -189,20 +187,28 @@ useHead({ title: '성장 기록 · 메이플스토리로그' })
 
     <template v-else>
       <Transition name="fade" mode="out-in">
-        <div v-if="view === 'field'" key="field" class="stage">
-          <GrowthField v-model="selected" :days="days" :image-url="data?.character?.imageUrl ?? null" />
-          <GrowthExpRoad v-model="selected" :days="days" />
+        <div v-if="view === 'graph'" key="graph" class="stage">
+          <div class="top-row">
+            <section class="exp-sec">
+              <header class="sec-h">
+                <h3>날마다 얻은 경험치</h3>
+                <span class="legend"><i class="dot on" />고른 날 <i class="dot best" />가장 많이 번 날 <b class="up">UP</b> 레벨업</span>
+              </header>
+              <GrowthExpBars v-model="selected" :days="days" class="bars" />
+            </section>
+            <GrowthDayCard :day="days[selected]" :level-up-date="summary?.levelUpDate ?? null" class="day-card" />
+          </div>
           <GrowthPowerChart v-model="selected" :days="days" />
         </div>
         <GrowthTable v-else key="table" v-model="selected" :days="days" />
       </Transition>
 
-      <div v-if="summary" class="summary stagger">
+      <div v-if="summary" class="summary">
         <HoverInfo title="하루 평균과 레벨업" align="left">
-          <div class="tile" style="--tone: var(--exp)">
-            <span class="tile-label">기간 경험치</span>
-            <span class="tile-value">{{ formatSignedPercent(summary.totalPercent) }}</span>
-            <span class="tile-label">{{ formatSigned(summary.totalExp) }} · 레벨업 {{ summary.levelUpDays.length }}번 · 하루 평균 {{ summary.averagePercent.toFixed(2) }}%</span>
+          <div class="fig">
+            <span class="label">기간 경험치</span>
+            <b class="value">{{ formatSignedPercent(summary.totalPercent) }}</b>
+            <span class="note">{{ formatSigned(summary.totalExp) }} · 레벨업 {{ summary.levelUpDays.length }}번 · 하루 평균 {{ summary.averagePercent.toFixed(2) }}%</span>
           </div>
           <template #info>
             <span>하루 평균 {{ summary.averagePercent.toFixed(2) }}%</span>
@@ -211,10 +217,10 @@ useHead({ title: '성장 기록 · 메이플스토리로그' })
           </template>
         </HoverInfo>
         <HoverInfo title="남은 경험치">
-          <div class="tile" style="--tone: var(--api)">
-            <span class="tile-label">다음 레벨업 예상</span>
-            <span class="tile-value">{{ summary.levelUpDate ? formatDay(summary.levelUpDate) : '-' }}</span>
-            <span class="tile-label">최근 7일 하루 평균 {{ summary.averageExp ? formatKoreanNumber(summary.averageExp) : '-' }} 기준</span>
+          <div class="fig">
+            <span class="label">다음 레벨업 예상</span>
+            <b class="value">{{ summary.levelUpDate ? formatDay(summary.levelUpDate) : '-' }}</b>
+            <span class="note">최근 7일 하루 평균 {{ summary.averageExp ? formatKoreanNumber(summary.averageExp) : '-' }} 기준</span>
           </div>
           <template #info>
             <span>남은 경험치 {{ summary.remainingPercent.toFixed(2) }}%<template v-if="summary.remainingExp !== null"> ({{ formatKoreanNumber(summary.remainingExp) }})</template></span>
@@ -223,10 +229,10 @@ useHead({ title: '성장 기록 · 메이플스토리로그' })
           </template>
         </HoverInfo>
         <HoverInfo title="경험치 많이 얻은 날 순위">
-          <div class="tile" style="--tone: var(--calc)">
-            <span class="tile-label">최고의 날</span>
-            <span class="tile-value">{{ summary.bestDay ? formatDay(summary.bestDay.date) : '-' }}</span>
-            <span v-if="summary.bestDay?.gainExp" class="tile-label">{{ formatSigned(summary.bestDay.gainExp) }}</span>
+          <div class="fig">
+            <span class="label">최고의 날</span>
+            <b class="value">{{ summary.bestDay ? formatDay(summary.bestDay.date) : '-' }}</b>
+            <span class="note">{{ summary.bestDay?.gainExp ? formatSigned(summary.bestDay.gainExp) : ' ' }}</span>
           </div>
           <template #info>
             <span v-for="(d, rank) in summary.topDays" :key="d.date">{{ rank + 1 }}위 {{ formatDay(d.date) }} · {{ formatSigned(d.gainExp!) }} ({{ formatSignedPercent(d.gainPercent ?? 0) }})</span>
@@ -234,15 +240,12 @@ useHead({ title: '성장 기록 · 메이플스토리로그' })
           </template>
         </HoverInfo>
         <HoverInfo title="처음과 끝 · 최고와 최저" align="right">
-          <div class="tile" style="--tone: var(--gain)">
-            <span class="tile-label">전투력 변화</span>
-            <span class="tile-value" :class="{ gain: (summary.combatPowerChange ?? 0) > 0, loss: (summary.combatPowerChange ?? 0) < 0 }">
+          <div class="fig">
+            <span class="label">전투력 변화 <i class="tip" title="넥슨 API 스냅샷 기준 · 증가량과 예상일은 계산">i</i></span>
+            <b class="value" :class="{ gain: (summary.combatPowerChange ?? 0) > 0, loss: (summary.combatPowerChange ?? 0) < 0 }">
               {{ summary.combatPowerChange === null ? '-' : formatSigned(summary.combatPowerChange) }}
-            </span>
-            <span class="tile-label sources">
-              <SourceBadge type="api" /><span>스냅샷</span>
-              <SourceBadge type="calc" /><span>증가량·예상일</span>
-            </span>
+            </b>
+            <span class="note">스냅샷 기준 · 증가량은 계산</span>
           </div>
           <template #info>
             <span v-if="summary.combatPowerFirst !== null && summary.combatPowerLast !== null">{{ formatKoreanNumber(summary.combatPowerFirst) }} → {{ formatKoreanNumber(summary.combatPowerLast) }}</span>
@@ -253,7 +256,7 @@ useHead({ title: '성장 기록 · 메이플스토리로그' })
         </HoverInfo>
       </div>
     </template>
-  </GameWindow>
+  </PageFrame>
 </template>
 
 <style scoped>
@@ -473,44 +476,6 @@ kbd {
     grid-template-columns: 1fr;
   }
 }
-.toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-}
-.group {
-  display: flex;
-  gap: 6px;
-}
-.stage {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 10px;
-  min-height: 0;
-}
-.summary {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 8px;
-}
-.sources {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-  line-height: 1;
-}
-.sources :deep(.badge) {
-  height: 16px;
-  padding: 0 5px;
-  font-size: 10px;
-}
-.sources :deep(.badge.calc) {
-  margin-left: 4px;
-}
 .retry {
   display: flex;
   flex-wrap: wrap;
@@ -518,10 +483,179 @@ kbd {
   justify-content: space-between;
   gap: 8px;
 }
-.tile-value.gain {
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px 16px;
+}
+.chars {
+  flex: 1;
+  min-width: 0;
+}
+.back {
+  flex: 1;
+  margin: 0;
+  font-size: 13px;
+}
+.views {
+  display: flex;
+  gap: 10px;
+  margin-left: auto;
+}
+.stage {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 22px;
+  min-height: 0;
+}
+/* 위: 날마다 경험치 막대 + 고른 날 요약. 가는 세로선으로만 나눈다 */
+.top-row {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  min-height: 0;
+}
+.exp-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  min-height: 0;
+  padding-right: 28px;
+}
+.day-card {
+  padding-left: 28px;
+  border-left: 1px solid var(--panel-line);
+}
+.sec-h {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 12px;
+}
+.sec-h h3 {
+  margin: 0;
+  font-family: var(--f-title);
+  font-size: 15px;
+}
+.legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  color: var(--sub);
+  font-size: 12px;
+}
+.legend .dot {
+  width: 8px;
+  height: 8px;
+  margin-left: 6px;
+  border-radius: 2px;
+}
+.dot.on {
+  background: var(--gold);
+}
+.dot.best {
+  background: color-mix(in srgb, var(--gold) 45%, var(--tip-line));
+}
+.legend .up {
+  margin-left: 6px;
+  color: var(--gold);
+  font-size: 10px;
+}
+.bars {
+  flex: 1;
+}
+/* 아래 요약: 상자 없이 큰 숫자 네 개를 가는 선으로 나눈다 */
+.summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding-top: 18px;
+  border-top: 1px solid var(--panel-line);
+}
+.summary > * + * {
+  border-left: 1px solid var(--panel-line);
+}
+.fig {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  padding: 0 24px;
+}
+.summary > :first-child .fig {
+  padding-left: 0;
+}
+.fig .label {
+  color: var(--sub);
+  font-size: 12.5px;
+}
+.fig .value {
+  font-family: var(--f-title);
+  font-size: 24px;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+}
+.fig .note {
+  overflow: hidden;
+  color: var(--sub);
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.value.gain {
   color: var(--gain);
 }
-.tile-value.loss {
+.value.loss {
   color: var(--loss);
+}
+.tip {
+  display: inline-grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--tip-line);
+  border-radius: 50%;
+  color: var(--faint);
+  font-size: 9px;
+  font-style: normal;
+  font-weight: 700;
+  vertical-align: 1px;
+  cursor: help;
+}
+@media (max-width: 640px) {
+  .toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .views {
+    flex-wrap: wrap;
+    margin-left: 0;
+  }
+}
+@media (max-width: 900px) {
+  .top-row {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+  .exp-sec {
+    padding-right: 0;
+  }
+  .day-card {
+    padding: 18px 0 0;
+    border-top: 1px solid var(--panel-line);
+    border-left: 0;
+  }
+  .summary {
+    grid-template-columns: 1fr 1fr;
+    row-gap: 18px;
+  }
+  .summary > :nth-child(3) {
+    border-left: 0;
+  }
+  .summary > :nth-child(3) .fig {
+    padding-left: 0;
+  }
 }
 </style>

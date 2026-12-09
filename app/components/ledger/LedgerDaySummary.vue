@@ -48,12 +48,13 @@ const counts = computed<Record<Filter, number>>(() => {
 </template>
 
 <style scoped>
+/* 종류 고르기: 세그먼트 하나, 개수는 색 없이 작은 숫자 */
 .tabs {
   display: grid;
   flex: none;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   padding: 3px;
-  background: var(--panel);
+  background: var(--sunk);
   border: 1px solid var(--panel-line);
   border-radius: 9px;
 }
@@ -61,43 +62,34 @@ const counts = computed<Record<Filter, number>>(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 4px;
   min-width: 0;
-  height: 30px;
+  height: 28px;
   padding: 0 4px;
   background: none;
   border: 0;
-  border-radius: 7px;
+  border-radius: 6px;
   color: var(--sub);
-  font: 13px var(--f-title);
+  font: 600 13px var(--f-body);
   white-space: nowrap;
   cursor: pointer;
   transition: background var(--fast) ease, color var(--fast) ease;
 }
 .tabs button b {
-  min-width: 18px;
-  padding: 0 5px;
-  background: color-mix(in srgb, var(--c) 18%, transparent);
-  border-radius: 999px;
-  color: var(--c);
-  font-size: 11.5px;
-  font-weight: 400;
-  font-variant-numeric: tabular-nums;
-  line-height: 17px;
-  text-align: center;
-}
-.tabs button.none b {
-  background: none;
-  color: var(--sub);
-  opacity: 0.6;
+  color: var(--faint);
+  font-size: 12px;
+  font-weight: 600;
 }
 .tabs button:hover {
   color: var(--text);
 }
 .tabs button[aria-selected="true"] {
-  background: color-mix(in srgb, var(--c) 16%, var(--bar));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 55%, transparent);
+  background: var(--win);
+  box-shadow: 0 0 0 1px var(--panel-line);
   color: var(--text);
+}
+.tabs button[aria-selected="true"] b {
+  color: var(--sub);
 }
 .head,
 .parts {
@@ -112,11 +104,10 @@ const counts = computed<Record<Filter, number>>(() => {
 .date,
 .income {
   font-family: var(--f-title);
-  font-size: 24px;
-  font-weight: 400;
+  font-size: 23px;
+  letter-spacing: -0.03em;
 }
 .income {
-  color: var(--gold);
   white-space: nowrap;
 }
 .income.loss {
@@ -125,18 +116,13 @@ const counts = computed<Record<Filter, number>>(() => {
 .parts {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 14px;
+  gap: 2px 12px;
+  margin-top: -6px;
   color: var(--sub);
-  font-size: 13px;
+  font-size: 12.5px;
 }
 .dot {
-  display: inline-block;
-  flex: none;
-  width: 8px;
-  height: 8px;
-  margin-right: 5px;
-  background: var(--c);
-  border-radius: 50%;
+  display: none;
 }
 .item-link {
   color: var(--sub);
@@ -148,11 +134,7 @@ const counts = computed<Record<Filter, number>>(() => {
 @media (max-width: 520px) {
   .date,
   .income {
-    font-size: 21px;
-  }
-  .parts {
-    gap: 2px 12px;
-    font-size: 12.5px;
+    font-size: 20px;
   }
 }
 </style>

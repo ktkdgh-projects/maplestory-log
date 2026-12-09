@@ -92,20 +92,17 @@ const chart = computed(() => {
   max-height: 100%;
   overflow-y: auto;
   scrollbar-width: thin;
-  padding: 12px 14px;
-  background: var(--panel);
-  border: 1px solid var(--panel-line);
-  border-radius: 10px;
+  padding-right: 10px;
 }
 .kind-bars {
   display: grid;
-  gap: 6px;
-  margin-top: 6px;
-  padding-top: 10px;
+  gap: 10px;
+  margin-top: 12px;
+  padding-top: 18px;
   border-top: 1px solid var(--panel-line);
 }
 .kind-bars h3 {
-  font-size: 15px;
+  font-size: 14.5px;
 }
 .kb {
   display: grid;
@@ -122,10 +119,7 @@ const chart = computed(() => {
   white-space: nowrap;
 }
 .kb-name i {
-  width: 7px;
-  height: 7px;
-  background: var(--c);
-  border-radius: 50%;
+  display: none;
 }
 .kb-track {
   display: grid;
@@ -138,7 +132,7 @@ const chart = computed(() => {
   border-radius: 3px;
 }
 .kb-track .in {
-  background: var(--c);
+  background: var(--tip-line);
 }
 .kb-track .out {
   background: color-mix(in srgb, var(--loss) 70%, transparent);
@@ -152,8 +146,7 @@ const chart = computed(() => {
 .chart-card h3 {
   margin: 0;
   font-family: var(--f-title);
-  font-size: 17px;
-  font-weight: 400;
+  font-size: 14.5px;
 }
 .chart-card svg {
   display: block;

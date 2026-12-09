@@ -7,7 +7,6 @@ export interface KeyGatePoint {
 
 export interface KeyGateInfo {
   title: string
-  accent: 'gold' | 'blue' | 'purple' | 'green' | 'red'
   // 말풍선. 한 줄에 안 들어가면 줄 길이를 고르게 나눠 감싼다
   lead: string
   points: KeyGatePoint[]
@@ -16,7 +15,6 @@ export interface KeyGateInfo {
 export const KEY_GATES = {
   history: {
     title: '메소 내역',
-    accent: 'gold',
     lead: '메소가 들어오고 나간 모든 기록과 그때의 보유 메소를 한눈에 보여 드려요.',
     points: [
       { title: '보유 메소', text: '맞춘 날부터 모든 기록을 더하고 빼서 지금 보유 메소', tone: 'gold' },
@@ -26,7 +24,6 @@ export const KEY_GATES = {
   },
   bosses: {
     title: '보스 수입',
-    accent: 'gold',
     lead: '캐릭터별 보스 세팅을 해 두고, 잡을 때마다 체크하면 결정석 메소를 모아 드려요.',
     points: [
       { title: '주간·월간 체크', text: '캐릭터별 세팅대로 한 번에 전부 잡음', tone: 'api' },
@@ -36,7 +33,6 @@ export const KEY_GATES = {
   },
   days: {
     title: '일별 기록',
-    accent: 'gold',
     lead: '그날 사냥한 메소와 조각, 사고판 것을 달력에 적어 두세요.',
     points: [
       { title: '사냥 기록', text: '날짜별 사냥 메소·조각·주흔과 시간당 메소', tone: 'exp' },
@@ -46,7 +42,6 @@ export const KEY_GATES = {
   },
   items: {
     title: '장비 결산',
-    accent: 'red',
     lead: '장비를 사고, 강화하고, 파는 데 든 메소를 시트로 정리해 드려요.',
     points: [
       { title: '장비 불러오기', text: '캐릭터별 시트에 지금 낀 장비를 한 번에', tone: 'api' },
@@ -56,7 +51,6 @@ export const KEY_GATES = {
   },
   starforce: {
     title: '스타포스',
-    accent: 'gold',
     lead: '넥슨에 남은 내 스타포스 기록을 장비별로 모아 드려요.',
     points: [
       { title: '구간별 기록', text: '구간마다 시도·성공·파괴 횟수', tone: 'gold' },
@@ -66,7 +60,6 @@ export const KEY_GATES = {
   },
   potential: {
     title: '잠재능력',
-    accent: 'blue',
     lead: '큐브를 돌린 기록을 장비별로 모아 드려요.',
     points: [
       { title: '등급 상승', text: '윗잠·에디셔널 등급이 오른 순간', tone: 'calc' },
@@ -76,7 +69,6 @@ export const KEY_GATES = {
   },
   review: {
     title: '강화 결산',
-    accent: 'green',
     lead: '그날 강화한 기록을 평균과 비교해서 이득인지 손해인지 알려 드려요.',
     points: [
       { title: '이득·손해', text: '장비별로 평균 대비 이득·손해 메소', tone: 'gain' },
@@ -86,7 +78,6 @@ export const KEY_GATES = {
   },
   artifact: {
     title: '아티팩트',
-    accent: 'blue',
     lead: '내 아티팩트와 스탯, 직업 특성으로 다음에 올릴 효과를 골라 드려요.',
     points: [
       { title: '효과 순위', text: '내 스탯으로 보스 데미지가 몇 % 오르는지', tone: 'gold' },
