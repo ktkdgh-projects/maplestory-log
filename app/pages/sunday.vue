@@ -320,7 +320,6 @@ const effectText = (n: SundayNotice) => (n.effects ?? []).map(key => SUNDAY_STAR
   padding: 0 12px 0 0;
   overflow-y: auto;
   list-style: none;
-  scrollbar-width: thin;
 }
 .item {
   display: flex;
@@ -396,7 +395,6 @@ const effectText = (n: SundayNotice) => (n.effects ?? []).map(key => SUNDAY_STAR
   min-height: 0;
   padding-right: 12px;
   overflow-y: auto;
-  scrollbar-width: thin;
 }
 .poster {
   display: block;

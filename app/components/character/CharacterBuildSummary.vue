@@ -110,7 +110,6 @@ const singles = computed(() => props.character.setEffects.filter(s => s.count <=
   overflow-y: auto;
   padding-right: 12px;
   scrollbar-gutter: stable;
-  scrollbar-width: thin;
 }
 .sec {
   display: grid;
@@ -214,7 +213,6 @@ ul {
   grid-auto-rows: 34px;
   max-height: 100%;
   overflow-y: auto;
-  scrollbar-width: thin;
   padding-right: 10px;
 }
 .item {
@@ -267,8 +265,7 @@ ul {
   color: var(--sub);
   font-size: 12.5px;
   line-height: 1.5;
-  scrollbar-width: thin;
-  padding-right: max(10px, 12px);
+  padding-right: 12px;
 }
 .detail b {
   color: var(--text);

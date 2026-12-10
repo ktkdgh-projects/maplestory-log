@@ -317,7 +317,6 @@ function addCharacter(ocid: string) {
   margin-right: -16px;
   padding-right: 16px;
   overflow-y: auto;
-  scrollbar-width: thin;
 }
 /* 줄(LedgerBossRow)과 같은 칸 나눔 */
 .heads {

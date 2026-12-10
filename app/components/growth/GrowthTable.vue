@@ -61,7 +61,6 @@ const rows = computed(() => props.days.map((day, i) => ({ day, i })).reverse())
   overflow: auto;
   border: 1px solid var(--panel-line);
   border-radius: 8px;
-  scrollbar-width: thin;
 }
 table {
   width: 100%;

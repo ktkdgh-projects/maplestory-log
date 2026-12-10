@@ -102,7 +102,6 @@ function restoreDetail(r: RestoreOption) {
   color: var(--sub);
   font-size: 13px;
   line-height: 1.7;
-  scrollbar-width: thin;
   padding-right: 10px;
 }
 </style>

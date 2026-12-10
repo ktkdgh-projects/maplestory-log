@@ -76,7 +76,6 @@ function pick(row: MesoHistoryRow) {
   padding-right: 14px;
   overflow-y: auto;
   scrollbar-gutter: stable;
-  scrollbar-width: thin;
   transition: opacity var(--fast) ease;
 }
 .list.loading {

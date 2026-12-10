@@ -246,7 +246,6 @@ function perHour(meso: number, minutes: number) {
   padding-right: 14px;
   overflow-y: auto;
   scrollbar-gutter: stable;
-  scrollbar-width: thin;
 }
 /* 종류마다 가는 선 하나로 나누고, 버튼은 제목 줄 오른쪽 끝 글자 버튼 */
 .dot {

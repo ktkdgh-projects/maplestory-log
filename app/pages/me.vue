@@ -512,9 +512,8 @@ h2 .state {
   overflow-x: hidden;
   overflow-y: auto;
   border-top: 1px solid var(--panel-line);
-  scrollbar-width: thin;
   list-style: none;
-  padding-right: max(10px, 0);
+  padding-right: 10px;
 }
 .devices li {
   display: flex;

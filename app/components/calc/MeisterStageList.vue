@@ -66,11 +66,10 @@ img {
   gap: 10px;
   min-height: 0;
   overflow-y: auto;
-  scrollbar-width: thin;
   margin: 0;
   padding: 0;
   list-style: none;
-  padding-right: max(10px, 0);
+  padding-right: 10px;
 }
 .stage {
   display: grid;

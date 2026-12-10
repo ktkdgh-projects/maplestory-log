@@ -261,7 +261,6 @@ useHead(() => ({ title: name.value ? `${name.value} · 메이플스토리로그`
     overflow-x: hidden;
     overflow-y: auto;
     scrollbar-gutter: stable;
-    scrollbar-width: thin;
   }
   .col:first-child {
     padding-left: 0;

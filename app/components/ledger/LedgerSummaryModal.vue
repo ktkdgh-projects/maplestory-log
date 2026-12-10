@@ -527,8 +527,7 @@ const usedFragments = computed(() => props.parts[scope.value].fragmentUses.reduc
   padding: 2px 6px 0 0;
   overflow-y: auto;
   list-style: none;
-  scrollbar-width: thin;
-  padding-right: max(10px, 6px);
+  padding-right: 10px;
 }
 /* 왼쪽에 날짜, 그 옆 세로 선과 점으로 날들을 이어 흐름을 보여 준다 */
 .day {

@@ -91,7 +91,6 @@ const chart = computed(() => {
   gap: 6px;
   max-height: 100%;
   overflow-y: auto;
-  scrollbar-width: thin;
   padding-right: 10px;
 }
 .kind-bars {

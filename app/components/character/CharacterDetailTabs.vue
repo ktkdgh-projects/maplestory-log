@@ -53,6 +53,5 @@ const options = TABS.map(name => ({ value: name, label: name }))
   padding-right: 12px;
   overflow-y: auto;
   scrollbar-gutter: stable;
-  scrollbar-width: thin;
 }
 </style>

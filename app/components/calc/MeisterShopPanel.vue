@@ -55,9 +55,8 @@ img {
   gap: 8px;
   min-height: 0;
   overflow-y: auto;
-  scrollbar-width: thin;
   padding: 0;
-  padding-right: max(10px, 0);
+  padding-right: 10px;
 }
 .p-head {
   display: flex;

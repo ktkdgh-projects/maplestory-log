@@ -400,8 +400,7 @@ const reviewLink = (day: string) => (props.ocid ? { path: '/review', query: { oc
   padding: 0;
   overflow-y: auto;
   list-style: none;
-  scrollbar-width: thin;
-  padding-right: max(10px, 0);
+  padding-right: 10px;
 }
 .state {
   padding: 1px 9px;

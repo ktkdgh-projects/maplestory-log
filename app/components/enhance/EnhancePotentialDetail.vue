@@ -175,9 +175,10 @@ const lineStyle = (g: string | null, text: string, index: number) => ({ '--line'
   flex-direction: column;
   gap: 18px;
   min-height: 0;
+  /* 내용 오른쪽 끝을 페이지 끝에 맞추고, 스크롤 막대는 그 바깥 여백에 둔다 */
+  margin-right: -14px;
+  padding-right: 14px;
   overflow-y: auto;
-  scrollbar-gutter: stable;
-  padding-right: 10px;
 }
 .head {
   display: flex;

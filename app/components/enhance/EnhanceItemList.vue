@@ -2,7 +2,7 @@
 import type { EnhanceItem } from '#shared/types'
 import { enhanceItemKey } from '~/composables/useEnhanceRecords'
 
-defineProps<{ items: EnhanceItem[], quiet: EnhanceItem[], selected: string | null, quietLabel: string, empty: string }>()
+const props = defineProps<{ items: EnhanceItem[], quiet: EnhanceItem[], selected: string | null, quietLabel: string, empty: string }>()
 const emit = defineEmits<{ select: [key: string] }>()
 defineSlots<{
   head: () => unknown
@@ -10,33 +10,30 @@ defineSlots<{
   sub?: (props: { item: EnhanceItem }) => unknown
 }>()
 const showQuiet = ref(false)
+// 기록 있는 장비 묶음, 그 아래 펼쳐 보는 기록 없는 장비 묶음
+const groups = computed(() => [{ quiet: false, list: props.items }, ...(props.quiet.length ? [{ quiet: true, list: props.quiet }] : [])])
 </script>
 
 <template>
   <div class="list">
     <div class="list-head"><slot name="head" /></div>
-    <ul class="main">
-      <li v-for="i in items" :key="enhanceItemKey(i)">
-        <button type="button" class="row" :class="{ on: enhanceItemKey(i) === selected }" :aria-pressed="enhanceItemKey(i) === selected" @click="emit('select', enhanceItemKey(i))">
-          <img v-if="i.icon" :src="i.icon" alt=""><span v-else class="no-icon" aria-hidden="true" />
-          <span class="name"><b class="ellipsis">{{ i.name }}</b><small><span v-if="!i.worn" class="unworn">안 낌</span>{{ i.slot }}<slot name="sub" :item="i" /></small></span>
-          <span class="count"><slot name="count" :item="i" :quiet="false" /></span>
+    <div class="scroll">
+      <template v-for="group in groups" :key="group.quiet ? 'quiet' : 'main'">
+        <button v-if="group.quiet" type="button" class="more" :aria-expanded="showQuiet" @click="showQuiet = !showQuiet">
+          {{ quietLabel }} {{ quiet.length }}개 {{ showQuiet ? '▴' : '▾' }}
         </button>
-      </li>
-      <li v-if="!items.length" class="muted none">{{ empty }}</li>
-    </ul>
-    <button v-if="quiet.length" type="button" class="more" :aria-expanded="showQuiet" @click="showQuiet = !showQuiet">
-      {{ quietLabel }} {{ quiet.length }}개 {{ showQuiet ? '▴' : '▾' }}
-    </button>
-    <ul v-if="showQuiet" class="quiet">
-      <li v-for="i in quiet" :key="enhanceItemKey(i)">
-        <button type="button" class="row" :class="{ on: enhanceItemKey(i) === selected }" :aria-pressed="enhanceItemKey(i) === selected" @click="emit('select', enhanceItemKey(i))">
-          <img v-if="i.icon" :src="i.icon" alt=""><span v-else class="no-icon" aria-hidden="true" />
-          <span class="name"><b class="ellipsis">{{ i.name }}</b><small><span v-if="!i.worn" class="unworn">안 낌</span>{{ i.slot }}</small></span>
-          <span class="count"><slot name="count" :item="i" :quiet="true" /></span>
-        </button>
-      </li>
-    </ul>
+        <ul v-if="!group.quiet || showQuiet" :class="{ quiet: group.quiet }">
+          <li v-for="i in group.list" :key="enhanceItemKey(i)">
+            <button type="button" class="row" :class="{ on: enhanceItemKey(i) === selected }" :aria-pressed="enhanceItemKey(i) === selected" @click="emit('select', enhanceItemKey(i))">
+              <img v-if="i.icon" :src="i.icon" alt=""><span v-else class="no-icon" aria-hidden="true" />
+              <span class="name"><b class="ellipsis">{{ i.name }}</b><small><span v-if="!i.worn" class="unworn">안 낌</span>{{ i.slot }}<slot v-if="!group.quiet" name="sub" :item="i" /></small></span>
+              <span class="count"><slot name="count" :item="i" :quiet="group.quiet" /></span>
+            </button>
+          </li>
+          <li v-if="!group.quiet && !items.length" class="muted none">{{ empty }}</li>
+        </ul>
+      </template>
+    </div>
   </div>
 </template>
 
@@ -54,26 +51,20 @@ const showQuiet = ref(false)
   justify-content: space-between;
   gap: 8px;
   min-height: 36px;
-  padding: 0 0 8px;
+  padding: 0 10px 8px 0;
   color: var(--sub);
   font-size: 12px;
+}
+/* 막대가 오른쪽 숫자에 붙지 않게 여백을 두고, 머리글도 같은 만큼 들여 세로줄을 맞춘다 */
+.scroll {
+  min-height: 0;
+  padding-right: 10px;
+  overflow-y: auto;
 }
 ul {
   margin: 0;
   padding: 0;
-  overflow-y: auto;
   list-style: none;
-  padding-right: max(10px, 0);
-}
-.main {
-  flex: 0 1 auto;
-  min-height: 0;
-}
-.quiet {
-  min-height: 0;
-}
-.more {
-  align-self: flex-start;
 }
 .row {
   display: grid;

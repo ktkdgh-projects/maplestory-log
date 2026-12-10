@@ -134,9 +134,10 @@ const calcLink = computed(() => ({
   flex-direction: column;
   min-height: 0;
   gap: 18px;
+  /* 내용 오른쪽 끝을 페이지 끝에 맞추고, 스크롤 막대는 그 바깥 여백에 둔다 */
+  margin-right: -14px;
+  padding-right: 14px;
   overflow-y: auto;
-  scrollbar-gutter: stable;
-  padding-right: 10px;
 }
 .head {
   display: flex;

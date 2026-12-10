@@ -178,7 +178,6 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutside))
   border-radius: 8px;
   box-shadow: 0 14px 30px rgb(0 0 0 / 0.5);
   list-style: none;
-  scrollbar-width: thin;
 }
 .list li {
   display: flex;

@@ -205,7 +205,6 @@ function valueOf(p: ArtifactPick): { text: string, sub?: string, muted?: boolean
   gap: 5px !important;
   min-height: 0;
   overflow-y: auto;
-  scrollbar-width: thin;
   padding-right: 10px;
 }
 .cap {

@@ -51,7 +51,6 @@ const labelOf = (d: GrowthDay, i: number) => {
 .bars-wrap {
   min-height: 0;
   overflow-x: auto;
-  scrollbar-width: thin;
 }
 .bars {
   display: grid;

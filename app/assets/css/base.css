@@ -357,3 +357,33 @@ select optgroup {
 :root[data-theme="light"] .field-scene {
   filter: saturate(0.82);
 }
+
+/* 스크롤 막대: 화살표 없는 얇고 둥근 막대 하나로 통일한다. 평소엔 옅고 올리면 진해진다 */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--panel-line);
+  background-clip: padding-box;
+  border: 3px solid transparent;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--tip-line);
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-button {
+  display: none;
+}
+/* ::-webkit-scrollbar 를 모르는 브라우저(파이어폭스) */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--panel-line) transparent;
+  }
+}

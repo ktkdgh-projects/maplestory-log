@@ -314,7 +314,6 @@ async function removeSheet() {
   background: var(--panel);
   border: 1px solid var(--panel-line);
   border-radius: 8px;
-  scrollbar-width: thin;
 }
 /* 칸 너비를 고정해야 머리글·값·합계가 같은 세로줄에 선다 */
 table {
