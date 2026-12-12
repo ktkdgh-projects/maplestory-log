@@ -32,14 +32,19 @@ export function parsePurchases(value: unknown): ItemPurchase[] {
     .sort((a, b) => a.date.localeCompare(b.date))
 }
 
-const COPY_KEY = /^[\w-]{1,80}:\d{1,2}$/
+// 키는 「넥슨 기록 id:몇 번째」. 기록 id가 96자라 넉넉히 받는다(짧게 막으면 저장이 버려져 값이 0으로 돌아간다)
+const COPY_KEY = /^[\w-]{1,200}:\d{1,2}$/
 
 // 노작 값 목록. 키는 서버가 내려준 ItemCopy.key 그대로 받는다
 export function parseCopyPrices(value: unknown): { key: string, amount: number }[] {
   if (!Array.isArray(value) || value.length > MAX_PURCHASES) throw fail(`노작 값은 ${MAX_PURCHASES}개까지 적을 수 있어요.`)
+  // 모르는 키를 조용히 버리면 저장된 줄 알았다가 값이 사라지므로 바로 알린다
   return (value as Record<string, unknown>[])
-    .map(p => ({ key: typeof p?.key === 'string' && COPY_KEY.test(p.key) ? p.key : '', amount: parseMeso(p?.amount, '노작 값') }))
-    .filter(p => p.key && p.amount > 0)
+    .map((p) => {
+      if (typeof p?.key !== 'string' || !COPY_KEY.test(p.key)) throw fail('노작 값을 저장하지 못했어요. 새로고침한 뒤 다시 적어 주세요.')
+      return { key: p.key, amount: parseMeso(p?.amount, '노작 값') }
+    })
+    .filter(p => p.amount > 0)
 }
 
 export function parseText(value: unknown, label: string, required = true): string {

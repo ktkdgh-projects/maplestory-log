@@ -32,9 +32,17 @@ const shownCopies = computed(() => props.copies.filter(c => c.date >= ENHANCE_RE
 
 // 노작 값은 다 적은 뒤 한 번에 저장한다. 창을 열 때마다 저장된 값으로 되돌린다
 const draft = ref<Record<string, number | null>>({})
+// 저장한 칸은 입력칸을 닫아 두고, 「고치기」를 누른 칸만 다시 연다
+const editing = ref(new Set<string>())
 watch([open, shownCopies], () => {
   draft.value = Object.fromEntries(shownCopies.value.map(c => [c.key, c.price]))
+  editing.value = new Set()
 }, { immediate: true })
+const isInput = (c: ItemCopy) => !c.price || editing.value.has(c.key)
+const hasInputs = computed(() => shownCopies.value.some(isInput))
+function edit(key: string) {
+  editing.value = new Set([...editing.value, key])
+}
 const draftOf = (key: string) => draft.value[key] ?? 0
 const setCopy = (key: string, input: string) => {
   draft.value = { ...draft.value, [key]: manTextToMeso(input) }
@@ -141,20 +149,26 @@ const reviewLink = (day: string) => (props.ocid ? { path: '/review', query: { oc
             <span class="state" :class="{ done: !missing }">{{ missing ? `${missing}개 남음` : '✓ 다 적음' }}</span>
           </header>
           <ol class="copies">
-            <li v-for="(c, i) in shownCopies" :key="c.key" :class="{ empty: !draftOf(c.key) }">
-              <span class="no">{{ i + 1 }}</span>
+            <li v-for="(c, i) in shownCopies" :key="c.key" :class="{ done: !isInput(c) }">
+              <span class="no">{{ isInput(c) ? i + 1 : '✓' }}</span>
               <span class="what">
                 <b>{{ c.star }}성 파괴</b>
                 <small>{{ dayText(c.date) }} · {{ c.to }}성으로 복구</small>
               </span>
-              <span class="read">{{ draftOf(c.key) ? formatKoreanNumber(draftOf(c.key)) : '' }}</span>
-              <label class="money" :class="{ filled: draftOf(c.key) }">
-                <input :value="mesoToManText(draft[c.key] ?? null)" inputmode="numeric" autocomplete="off" placeholder="0" :aria-label="`${formatDay(c.date)} ${c.star}성 파괴 노작 값`" @input="setCopy(c.key, ($event.target as HTMLInputElement).value)" @keydown.enter.prevent="saveCopiesIfDirty">
-                <span class="unit">만</span>
-              </label>
+              <template v-if="isInput(c)">
+                <span class="read">{{ draftOf(c.key) ? formatKoreanNumber(draftOf(c.key)) : '' }}</span>
+                <label class="money" :class="{ filled: draftOf(c.key) }">
+                  <input :value="mesoToManText(draft[c.key] ?? null)" inputmode="numeric" autocomplete="off" placeholder="0" :aria-label="`${formatDay(c.date)} ${c.star}성 파괴 노작 값`" @input="setCopy(c.key, ($event.target as HTMLInputElement).value)" @keydown.enter.prevent="saveCopiesIfDirty">
+                  <span class="unit">만</span>
+                </label>
+              </template>
+              <template v-else>
+                <b class="paid">{{ formatKoreanNumber(c.price!) }}</b>
+                <button type="button" class="fix" :aria-label="`${formatDay(c.date)} ${c.star}성 파괴 노작 값 고치기`" @click="edit(c.key)">고치기</button>
+              </template>
             </li>
           </ol>
-          <button type="button" class="save" :class="{ saved: !copiesDirty }" :disabled="!copiesDirty" @click="saveCopies">{{ copiesDirty ? '노작 값 저장' : '✓ 저장됨' }}</button>
+          <button v-if="hasInputs" type="button" class="save" :disabled="!copiesDirty" @click="saveCopies">노작 값 저장</button>
         </section>
 
         <section class="block">
@@ -354,7 +368,7 @@ const reviewLink = (day: string) => (props.ocid ? { path: '/review', query: { oc
   background: var(--api);
 }
 .cp {
-  background: #b79cff;
+  background: var(--gold);
 }
 
 .block {
@@ -367,7 +381,7 @@ const reviewLink = (day: string) => (props.ocid ? { path: '/review', query: { oc
   border-radius: 10px;
 }
 .copies-block {
-  border-color: color-mix(in srgb, #b79cff 40%, var(--panel-line));
+  border-color: var(--panel-line);
 }
 .block header {
   display: flex;
@@ -418,22 +432,36 @@ const reviewLink = (day: string) => (props.ocid ? { path: '/review', query: { oc
   place-items: center;
   width: 22px;
   height: 22px;
-  background: color-mix(in srgb, #b79cff 18%, transparent);
-  border-radius: 50%;
-  color: #b79cff;
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
-.empty .no {
   background: color-mix(in srgb, var(--gold) 16%, transparent);
+  border-radius: 50%;
   color: var(--gold);
+  font-size: 12px;
 }
-.read {
-  color: #b79cff;
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
+/* 저장한 칸: 초록 체크와 굵은 금액, 옆에 작은 고치기 */
+.done .no {
+  background: var(--gain);
+  color: var(--on-gain);
+  font-weight: 800;
+}
+.paid {
+  font-family: var(--f-title);
+  font-size: 15px;
   text-align: right;
   white-space: nowrap;
+}
+.fix {
+  justify-self: end;
+  padding: 0 6px;
+  background: none;
+  border: 0;
+  color: var(--faint);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.fix:hover {
+  color: var(--text);
 }
 .save {
   justify-self: end;
@@ -454,26 +482,34 @@ const reviewLink = (day: string) => (props.ocid ? { path: '/review', query: { oc
 .save:active:not(:disabled) {
   transform: scale(0.98);
 }
-/* 저장된 뒤엔 버튼 대신 상태 표시처럼 보이게 한다 */
-.save.saved {
-  background: color-mix(in srgb, var(--gain) 10%, transparent);
-  border: 1px solid color-mix(in srgb, var(--gain) 35%, transparent);
-  color: var(--gain);
+.save:disabled {
+  opacity: 0.45;
   cursor: default;
 }
 .copies li {
   display: grid;
-  grid-template-columns: 22px minmax(0, 1fr) 96px 120px;
+  grid-template-columns: 22px minmax(0, 1fr) auto auto;
   min-height: 48px;
   align-items: center;
   gap: 10px;
   padding: 3px 3px 3px 10px;
-  background: var(--bar);
-  border-left: 3px solid #b79cff;
-  border-radius: 7px;
+  background: var(--sunk);
+  border: 1px solid transparent;
+  border-radius: 9px;
 }
-.copies li.empty {
-  border-left-color: var(--gold);
+.copies li.done {
+  background: color-mix(in srgb, var(--gain) 7%, var(--sunk));
+  border-color: color-mix(in srgb, var(--gain) 28%, transparent);
+}
+/* 입력칸 왼쪽에 지금 적은 금액을 읽기 좋게 풀어 보여 준다 */
+.read {
+  color: var(--gold);
+  font-size: 13px;
+  text-align: right;
+  white-space: nowrap;
+}
+.copies li .money {
+  width: 132px;
 }
 .date {
   color: var(--sub);
@@ -490,10 +526,6 @@ const reviewLink = (day: string) => (props.ocid ? { path: '/review', query: { oc
   font-size: 13px;
   line-height: 1.35;
   white-space: nowrap;
-}
-.what b {
-  color: var(--text);
-  font-weight: 400;
 }
 .what small {
   overflow: hidden;
@@ -518,12 +550,12 @@ const reviewLink = (day: string) => (props.ocid ? { path: '/review', query: { oc
 }
 .money.filled {
   border-style: solid;
-  border-color: color-mix(in srgb, #b79cff 55%, var(--panel-line));
+  border-color: color-mix(in srgb, var(--gold) 55%, var(--panel-line));
 }
 .money:focus-within {
   border-style: solid;
-  border-color: #b79cff;
-  box-shadow: 0 0 0 3px color-mix(in srgb, #b79cff 22%, transparent);
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 22%, transparent);
 }
 .money input {
   flex: 1;
@@ -618,7 +650,7 @@ const reviewLink = (day: string) => (props.ocid ? { path: '/review', query: { oc
   text-overflow: ellipsis;
 }
 .detail em {
-  color: #b79cff;
+  color: var(--gold);
   font-style: normal;
 }
 .num {
