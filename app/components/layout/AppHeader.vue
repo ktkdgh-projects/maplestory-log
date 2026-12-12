@@ -264,13 +264,6 @@ async function logout() {
 @keyframes blink {
   50% { opacity: 0.4; }
 }
-/* 제목 글꼴은 글자가 줄 위쪽에 붙어 보여서 배지를 그만큼 올린다 */
-.lamp,
-.chip,
-.new {
-  position: relative;
-  top: -2px;
-}
 .chip {
   display: inline-flex;
   align-items: center;
