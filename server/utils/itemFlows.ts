@@ -4,7 +4,7 @@ import { afterFee } from '#shared/calc/meso'
 import { DEFAULT_AUCTION_FEE } from '#shared/data/auction'
 import type { ItemRowDoc, ItemSheetDoc } from './mongo'
 
-// shared: 같은 캐릭터에 같은 이름 장비가 여러 줄이라 기록을 어느 줄에 붙일지 몰라 비운 것. *Days: 날짜별 내역
+// shared: 같은 캐릭터에 같은 이름 장비가 여러 줄이라 줄에 채우지 않고 그 이름 전체 값만 참고로 담은 것. *Days: 날짜별 내역
 export interface RowReference { shared: boolean, starforceDays: ItemPurchase[], potentialDays: ItemPurchase[], copies: ItemCopy[] }
 
 // 강화 기록이 수백 건이라 비용 계산(eventMeso)에 쓰는 필드만 받는다
@@ -28,7 +28,9 @@ export async function rowReferences(userId: ObjectId, sheets: ItemSheetDoc[], ro
   const key = (character: string, item: string) => `${currentOf.get(character) ?? character}\n${item}`
   const rowKey = (row: ItemRowDoc) => key(characterOf.get(row.sheetId.toHexString())!, row.name)
   const rowsByKey = Map.groupBy(linked, rowKey)
-  const levelOf = new Map(linked.map(r => [r.name, r.level ?? null]))
+  // 같은 이름 줄 중 레벨을 아는 줄이 하나라도 있으면 그 레벨을 쓴다
+  const levelOf = new Map<string, number | null>()
+  for (const r of linked) levelOf.set(r.name, levelOf.get(r.name) ?? r.level ?? null)
   const match = { character: { $in: [...new Set([...characterOf.values(), ...currentOf.keys()])] }, item: { $in: [...new Set(linked.map(r => r.name))] } }
 
   const [docs, restores] = await Promise.all([
@@ -39,11 +41,9 @@ export async function rowReferences(userId: ObjectId, sheets: ItemSheetDoc[], ro
   const restoresByItem = Map.groupBy(restores, r => key(r.character, r.item))
 
   for (const row of linked) {
-    if (rowsByKey.get(rowKey(row))!.length > 1) {
-      result.set(row._id.toHexString(), { shared: true, starforceDays: [], potentialDays: [], copies: [] })
-      continue
-    }
-    const since = row.buyDate ? kstDayStart(row.buyDate) : null
+    // 같은 이름이 여러 줄이면 어느 줄에 쓴 건지 몰라 줄에 채우진 않고, 그 이름 전체로 쓴 값만 참고로 내려 준다(구매일로 자르지 않고 노작 칸도 없다)
+    const shared = rowsByKey.get(rowKey(row))!.length > 1
+    const since = !shared && row.buyDate ? kstDayStart(row.buyDate) : null
     const starforceDays = new Map<string, number>()
     const potentialDays = new Map<string, number>()
     const add = (days: Map<string, number>, at: Date, meso: number) => {
@@ -51,13 +51,14 @@ export async function rowReferences(userId: ObjectId, sheets: ItemSheetDoc[], ro
     }
     for (const doc of byItem.get(rowKey(row)) ?? []) {
       if (since && doc.at < since) continue
-      add(doc.kind === 'starforce' ? starforceDays : potentialDays, doc.at, eventMeso(doc, row.level ?? null, mvp.at(doc.at)) ?? 0)
+      add(doc.kind === 'starforce' ? starforceDays : potentialDays, doc.at, eventMeso(doc, row.level ?? levelOf.get(row.name) ?? null, mvp.at(doc.at)) ?? 0)
     }
     const prices = new Map((row.copyPrices ?? []).map(p => [p.key, p.amount]))
     const copies: ItemCopy[] = []
     for (const r of restoresByItem.get(rowKey(row)) ?? []) {
       if (since && r.at < since) continue
       add(starforceDays, r.at, r.restore.fee)
+      if (shared) continue
       // 복구에 쓴 노작마다 한 칸. 노작은 살 때마다 값이 달라 하나씩 적는다
       for (let i = 0; i < r.restore.copies; i++) {
         const key = `${r.eventId}:${i}`
@@ -67,7 +68,7 @@ export async function rowReferences(userId: ObjectId, sheets: ItemSheetDoc[], ro
       }
     }
     const list = (days: Map<string, number>) => [...days].map(([date, amount]) => ({ date, amount })).sort((a, b) => a.date.localeCompare(b.date))
-    result.set(row._id.toHexString(), { shared: false, starforceDays: list(starforceDays), potentialDays: list(potentialDays), copies: copies.sort((a, b) => a.date.localeCompare(b.date)) })
+    result.set(row._id.toHexString(), { shared, starforceDays: list(starforceDays), potentialDays: list(potentialDays), copies: copies.sort((a, b) => a.date.localeCompare(b.date)) })
   }
   return result
 }

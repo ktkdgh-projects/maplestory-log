@@ -76,6 +76,8 @@ const timeline = computed(() => [
   ...days.value.map(d => ({ date: d.date, kind: 'record' as const, amount: d.sum, cost: d.cost, copy: d.copy })),
 ].sort((a, b) => b.date.localeCompare(a.date)))
 
+const referenceTotal = computed(() => Math.round(props.referenceDays.reduce((n, d) => n + d.amount, 0)))
+
 // 직접 입력
 const date = ref(today)
 const amount = ref<number | null>(null)
@@ -194,7 +196,22 @@ const reviewLink = (day: string) => (props.ocid ? { path: '/review', query: { oc
 
       <!-- 직접 입력 -->
       <template v-else>
-        <p v-if="!recordable" class="muted small intro">캐릭터를 연결하지 않았거나 같은 이름 장비가 여러 줄이라 강화 기록으로는 셀 수 없어요. 쓴 금액을 직접 적어 주세요.</p>
+        <p v-if="!recordable" class="muted small intro">{{ ocid ? '같은 이름 장비가 여러 줄이라 어느 줄에 쓴 건지 알 수 없어요. 아래 값을 보고 줄마다 직접 나눠 적어 주세요.' : '캐릭터를 연결하지 않은 시트라 강화 기록을 볼 수 없어요. 쓴 금액을 직접 적어 주세요.' }}</p>
+        <!-- 같은 이름 장비 전체로 쓴 값(참고). 줄에 저절로 채우진 않는다 -->
+        <section v-if="!recordable && referenceDays.length" class="block">
+          <header><b>강화 기록으로 센 값</b><small class="muted">같은 이름 장비 전체{{ kind === 'starforce' ? ' · 노작 값 빼고' : '' }}</small></header>
+          <p class="ref-total">{{ formatKoreanNumber(referenceTotal) }}</p>
+          <ol class="timeline">
+            <li v-for="d in [...referenceDays].reverse()" :key="d.date" class="record">
+              <span class="date" :class="{ today: d.date === today }">{{ dayText(d.date) }}</span>
+              <span class="kind">기록</span>
+              <span class="detail" />
+              <b class="num">{{ formatKoreanNumber(Math.round(d.amount)) }}</b>
+              <NuxtLink v-if="reviewLink(d.date)" :to="reviewLink(d.date)!" class="go" :aria-label="`${formatDay(d.date)} 강화 결산`" @click="open = false">→</NuxtLink>
+              <span v-else />
+            </li>
+          </ol>
+        </section>
         <section class="block">
           <header><b>날짜별 쓴 총금액</b><small class="muted">{{ entries.length }}건</small></header>
           <ol v-if="entries.length" class="timeline">
@@ -397,6 +414,12 @@ const reviewLink = (day: string) => (props.ocid ? { path: '/review', query: { oc
 .block header small,
 .small {
   font-size: 12px;
+}
+.ref-total {
+  margin: 0;
+  font-family: var(--f-title);
+  font-size: 20px;
+  letter-spacing: -0.02em;
 }
 .none-line,
 .intro {
