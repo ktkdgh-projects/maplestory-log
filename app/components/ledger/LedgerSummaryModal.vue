@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { BossClear, DropSale, FragmentInfo, FragmentUse, HuntEntry, ItemFlow, ItemFlowLine, MesoEntry } from '#shared/types'
-import { ITEM_FLOW_LABELS } from '#shared/data/mesoEntries'
 import { dayIncome, dayNet, fragmentSales, mesoPerHour, summarizeLedger, type LedgerDay } from '#shared/calc/ledger'
 import { dropSaleNet, mesoEntryDelta } from '#shared/calc/meso'
 import { clearMeso } from '#shared/calc/boss'
@@ -126,7 +125,7 @@ function build(scopeKey: Scope): View {
       chart: { title: '날짜별 장비 손익', unit: '날', days: series(d => d.itemEarned - d.itemSpent) },
       log: {
         title: '장비 기록', total: count(part.itemLines.length, '건'), empty: '장비 결산에 적은 금액이 없어요',
-        rows: part.itemLines.map(l => ({ date: l.date, delta: l.amount, icon: l.icon, mark: l.name.slice(0, 1), title: l.name, tag: ITEM_FLOW_LABELS[l.kind], detail: '', memo: '' })),
+        rows: part.itemLines.map(l => ({ date: l.date, delta: l.amount, icon: l.icon, mark: l.name.slice(0, 1), title: l.name, tag: itemPartLabels(l), detail: l.parts.length > 1 ? itemPartsText(l) : '', memo: '' })),
       },
     }
   }

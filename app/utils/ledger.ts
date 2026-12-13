@@ -1,7 +1,7 @@
-import type { HuntDrops, LedgerResponse } from '#shared/types'
+import type { HuntDrops, ItemFlowLine, LedgerResponse } from '#shared/types'
 import { DIFFICULTY_LABELS, findBoss, type BossDifficulty } from '#shared/data/bosses'
 import type { DropSet } from '#shared/data/bossDrops'
-import { findMesoEntryType } from '#shared/data/mesoEntries'
+import { findMesoEntryType, ITEM_FLOW_LABELS } from '#shared/data/mesoEntries'
 
 export const BOSS_HUES: Record<string, number> = {
   kaling: 350,
@@ -90,3 +90,8 @@ export function ledgerRanges(month: string, weekStart: string): Record<'month' |
 }
 
 export const mesoEntryLabel = (type: string) => findMesoEntryType(type)?.label ?? '직접 등록'
+
+// 장비 한 줄에 든 종류 이름들(구매 · 잠재)
+export const itemPartLabels = (line: ItemFlowLine) => line.parts.map(p => ITEM_FLOW_LABELS[p.kind]).join(' · ')
+// 장비 한 줄의 덧말: 종류가 하나면 그 이름만, 여러 개면 종류마다 금액까지(구매 -12억 · 잠재 -12.4억)
+export const itemPartsText = (line: ItemFlowLine) => (line.parts.length > 1 ? line.parts.map(p => `${ITEM_FLOW_LABELS[p.kind]} ${formatSigned(p.amount, formatShortNumber)}`).join(' · ') : ITEM_FLOW_LABELS[line.parts[0]!.kind])

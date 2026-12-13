@@ -67,13 +67,15 @@ export interface ItemFlow {
   earned: number
 }
 
-// 장비 결산에 적은 금액 한 건. 들어온 메소는 양수, 나간 메소는 음수
+export type ItemFlowKind = 'buy' | 'scroll' | 'starforce' | 'potential' | 'sell'
+
+// 장비 결산의 한 장비가 그날 움직인 메소. 구매·강화·판매를 한 줄로 합치고 종류별 금액은 parts에 둔다. 들어온 메소는 양수, 나간 메소는 음수
 export interface ItemFlowLine {
   date: string
-  kind: 'buy' | 'scroll' | 'starforce' | 'potential' | 'sell'
   name: string
   icon: string | null
   amount: number
+  parts: { kind: ItemFlowKind, amount: number }[]
 }
 
 // 사냥에서 먹은 재료를 경매장에 판 기록. 개당 가격 × 개수에서 수수료를 떼고 수입으로 잡는다

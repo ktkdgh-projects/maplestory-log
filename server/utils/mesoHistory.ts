@@ -59,8 +59,8 @@ export async function mesoHistory(userId: ObjectId, from: string, to: string): P
     const loot = list.reduce((n, c) => n + bossLootOf(c).reduce((m, l) => m + lootNet(l), 0), 0)
     add(date, grouped(`boss:${date}`, 'boss', list.map(c => ({ label: `${c.name} · ${bossName(c.bossId, c.difficulty)}`, amount: clearMeso({ meso: c.meso, loot: bossLootOf(c) }), ref: { kind: 'clear' as const, id: c._id.toHexString() }, boss: { character: c.name, bossId: c.bossId, difficulty: c.difficulty, meso: c.meso, loot: bossLootOf(c).map(l => ({ item: l.item, net: lootNet(l) })) } })), n => `보스 ${n}마리`, loot ? `결정석 ${formatKoreanNumber(sum(list.map(c => ({ amount: c.meso }))))} + 물욕 ${formatKoreanNumber(loot)}` : names.join(' · ')), latest(list))
   }
-  for (const [date, list] of Map.groupBy(await withItemIcons(itemEvents), e => e.date)) {
-    add(date, grouped(`item:${date}`, 'item', list.map(e => ({ label: `${e.name} ${ITEM_FLOW_LABELS[e.kind]}`, amount: e.amount, icon: e.icon })), n => `장비 ${n}건`, '장비 결산에 적은 금액'), Math.max(0, ...list.map(e => e.at ?? 0)))
+  for (const [date, list] of Map.groupBy(mergeItemEvents(await withItemIcons(itemEvents)), e => e.date)) {
+    add(date, grouped(`item:${date}`, 'item', list.map(e => ({ label: `${e.name} ${e.parts.map(p => ITEM_FLOW_LABELS[p.kind]).join('·')}`, amount: e.amount, icon: e.icon })), n => `장비 ${n}건`, '장비 결산에 적은 금액'), Math.max(0, ...list.map(e => e.at ?? 0)))
   }
   const entryAt = new Map(entryDocs.map(d => [d._id.toHexString(), d.createdAt.getTime()]))
   for (const entry of await toMesoEntries(entryDocs)) {

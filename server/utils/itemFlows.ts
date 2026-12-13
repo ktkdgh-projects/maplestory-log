@@ -1,7 +1,8 @@
 import type { ObjectId } from 'mongodb'
-import type { ItemCopy, ItemFlow, ItemFlowLine, ItemPurchase } from '#shared/types'
+import type { ItemCopy, ItemFlow, ItemFlowKind, ItemFlowLine, ItemPurchase } from '#shared/types'
 import { afterFee } from '#shared/calc/meso'
 import { DEFAULT_AUCTION_FEE } from '#shared/data/auction'
+import { ITEM_FLOW_LABELS } from '#shared/data/mesoEntries'
 import type { ItemRowDoc, ItemSheetDoc } from './mongo'
 
 // shared: 같은 캐릭터에 같은 이름 장비가 여러 줄이라 줄에 채우지 않고 그 이름 전체 값만 참고로 담은 것. *Days: 날짜별 내역
@@ -73,7 +74,14 @@ export async function rowReferences(userId: ObjectId, sheets: ItemSheetDoc[], ro
   return result
 }
 
-export interface ItemFlowEvent extends ItemFlowLine {
+// 장비 결산에 적은 금액 한 건(종류별)
+export interface ItemFlowEvent {
+  date: string
+  kind: ItemFlowKind
+  rowId: string
+  name: string
+  icon: string | null
+  amount: number
   // 장비 결산엔 날짜만 있어서, 그 줄을 같은 날 만들었으면 만든 시각을 쓴다
   at: number | null
 }
@@ -92,7 +100,7 @@ export async function itemFlowEvents(userId: ObjectId, range: { from?: string, t
   const events: ItemFlowEvent[] = []
   const push = (date: string, kind: ItemFlowEvent['kind'], row: ItemRowDoc, amount: number) => {
     const created = row._id.getTimestamp()
-    if (amount) events.push({ date, kind, name: row.name, icon: row.icon ?? null, amount, at: kstDateOf(created) === date ? created.getTime() : null })
+    if (amount) events.push({ date, kind, rowId: row._id.toHexString(), name: row.name, icon: row.icon ?? null, amount, at: kstDateOf(created) === date ? created.getTime() : null })
   }
   for (const row of rows) {
     if (row.purchases?.length) {
@@ -112,7 +120,7 @@ export async function itemFlowEvents(userId: ObjectId, range: { from?: string, t
 }
 
 // 직접 적은 장비 줄은 아이콘이 없을 수 있어 아이콘 사전에서 같은 이름을 찾는다
-export async function withItemIcons<T extends ItemFlowLine>(events: T[]): Promise<T[]> {
+export async function withItemIcons<T extends { name: string, icon: string | null }>(events: T[]): Promise<T[]> {
   const known = await lookupItems(events.filter(e => !e.icon).map(e => e.name))
   return events.map(e => (e.icon ? e : { ...e, icon: known.get(iconKey(e.name))?.icon ?? null }))
 }
@@ -121,7 +129,20 @@ export async function itemFlows(userId: ObjectId, range: { from?: string, to?: s
   return sumItemFlows(await itemFlowEvents(userId, range))
 }
 
-export function sumItemFlows(events: ItemFlowLine[]): ItemFlow[] {
+// 같은 장비(같은 줄)가 같은 날 구매·강화·판매로 나뉜 건을 한 줄로 합친다. 종류는 장비 결산 칸 순서대로
+const KIND_ORDER = Object.keys(ITEM_FLOW_LABELS) as ItemFlowKind[]
+export function mergeItemEvents(events: ItemFlowEvent[]): (ItemFlowLine & { at: number | null })[] {
+  return [...Map.groupBy(events, e => `${e.date}|${e.rowId}`).values()].map((list) => {
+    const first = list[0]!
+    const parts = KIND_ORDER.flatMap((kind) => {
+      const amount = list.reduce((n, e) => n + (e.kind === kind ? e.amount : 0), 0)
+      return amount ? [{ kind, amount }] : []
+    })
+    return { date: first.date, name: first.name, icon: first.icon, amount: parts.reduce((n, p) => n + p.amount, 0), parts, at: list.reduce<number | null>((at, e) => (e.at === null ? at : Math.max(at ?? 0, e.at)), null) }
+  })
+}
+
+export function sumItemFlows(events: Pick<ItemFlowEvent, 'date' | 'kind' | 'amount'>[]): ItemFlow[] {
   const days = new Map<string, ItemFlow>()
   for (const e of events) {
     const day = days.get(e.date) ?? days.set(e.date, { date: e.date, bought: 0, enhanced: 0, earned: 0 }).get(e.date)!

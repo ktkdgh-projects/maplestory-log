@@ -48,7 +48,7 @@ export default defineEventHandler(async (event): Promise<LedgerResponse> => {
     hunts: huntDocs.map(toHuntEntry),
     clears: clearDocs.map(toBossClear),
     items: sumItemFlows(itemEvents),
-    itemLines: (await withItemIcons(itemEvents)).map(({ at: _at, ...line }) => line),
+    itemLines: mergeItemEvents(await withItemIcons(itemEvents)).map(({ at: _at, ...line }) => line),
     sales: saleDocs.map(toDropSale),
     entries: await toMesoEntries(entryDocs),
     fragmentUses: useDocs.map(d => ({ id: d._id.toHexString(), date: d.date, count: d.count, memo: d.memo })),

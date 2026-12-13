@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { BossClear, DropSale, FragmentUse, HuntEntry, ItemFlow, ItemFlowLine, MesoEntry } from '#shared/types'
-import { fragmentWorth, mesoPerHour } from '#shared/calc/ledger'
 import { ITEM_FLOW_LABELS } from '#shared/data/mesoEntries'
+import { fragmentWorth, mesoPerHour } from '#shared/calc/ledger'
 import { bossOrder } from '#shared/data/bosses'
 import { dropSaleNet, mesoEntryDelta } from '#shared/calc/meso'
 import { clearMeso, lootMeso } from '#shared/calc/boss'
@@ -109,7 +109,7 @@ function perHour(meso: number, minutes: number) {
               <LedgerAct kind="edit" label="고치기" @click="editing = h.id" />
               <LedgerAct kind="del" label="지우기" @click="remove(`/api/ledger/hunts/${h.id}`, h.minutes ? `사냥 ${formatHuntTime(h.minutes)}` : '사냥', h.meso)" />
             </span>
-            <span v-if="h.minutes || HUNT_DROPS.some(d => h[d.key])" class="hunt-line">
+            <span v-if="h.minutes || HUNT_DROPS.some(d => h[d.key])" class="sub-line">
               <span v-if="h.minutes" class="stat"><i>시간당</i><b>{{ perHour(h.meso, h.minutes) }}</b></span>
               <span v-for="d in HUNT_DROPS.filter(d => h[d.key])" :key="d.key" class="stat" :title="d.label">
                 <img v-if="d.key === 'fragments'" :src="FRAGMENT_ICON" alt=""><i v-else>{{ d.short }}</i>
@@ -167,10 +167,14 @@ function perHour(meso: number, minutes: number) {
             </span>
             <span class="main">
               <b class="ellipsis">{{ l.name }}</b>
-              <small class="ellipsis">{{ ITEM_FLOW_LABELS[l.kind] }}</small>
+              <small class="ellipsis">{{ itemPartLabels(l) }}</small>
             </span>
             <b class="amt" :class="l.amount < 0 ? 'loss' : 'gain'">{{ formatSigned(l.amount) }}</b>
             <span class="acts" />
+            <!-- 구매·강화·판매가 한 줄에 합쳐졌으면 종류별 금액을 아래 줄에 나눠 보여 준다 -->
+            <span v-if="l.parts.length > 1" class="sub-line">
+              <span v-for="p in l.parts" :key="p.kind" class="stat"><i>{{ ITEM_FLOW_LABELS[p.kind] }}</i><b>{{ formatSigned(p.amount) }}</b></span>
+            </span>
           </div>
         </li>
       </ul>
@@ -372,8 +376,8 @@ h3 {
   font-size: 12px;
   font-weight: 400;
 }
-/* 사냥 줄 둘째 줄: 시간당 · 조각 · 주흔을 한 줄로. 이름은 흐리게, 숫자는 진하게 */
-.hunt-line {
+/* 줄 아래 덧줄(사냥의 시간당·조각·주흔, 장비의 종류별 금액): 이름은 흐리게, 숫자는 진하게 */
+.sub-line {
   display: flex;
   grid-column: 2 / -1;
   margin-top: -6px;
