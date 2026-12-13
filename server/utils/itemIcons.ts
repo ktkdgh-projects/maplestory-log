@@ -1,11 +1,6 @@
 import type { ItemIcon } from '#shared/types'
 
 const SEARCH_LIMIT = 12
-// 넥슨 API에 아이콘이 없는 아이템(public/icons, maplestory.io KMS 389). 심볼은 종류를 나눌 필요가 없어 교환권 그림 하나로 쓴다
-const STATIC_ICONS: ItemIcon[] = [
-  { name: '솔 에르다 조각', icon: '/icons/sol-erda-fragment.png', kind: 'etc', part: '기타' },
-  { name: '심볼', icon: '/icons/symbol.png', kind: 'symbol', part: '기타' },
-]
 
 // 「블루밍 플로라 x3」처럼 개수를 붙여 적어도 같은 아이템으로 찾는다
 export const iconKey = (name: string) => name.replace(/\s*[x×]\s*\d+\s*$/i, '').trim()
@@ -81,7 +76,7 @@ export async function lookupItems(names: string[]): Promise<Map<string, ItemIcon
   const { itemIcons } = await useCollections()
   const docs = await itemIcons.find({ _id: { $in: keys } }).toArray()
   return new Map([
-    ...STATIC_ICONS.map(s => [s.name, s] as const),
+    ...STATIC_ICONS.filter(s => keys.includes(s.name)).map(s => [s.name, s] as const),
     ...docs.map(d => [d._id, { name: d._id, icon: d.icon, kind: d.kind, part: d.part ?? '', ...(d.level && { level: d.level }) }] as const),
   ])
 }
@@ -94,7 +89,9 @@ export async function searchIcons(query: string): Promise<ItemIcon[]> {
   if (!q) return []
   const { itemIcons } = await useCollections()
   const docs = await itemIcons.find({ _id: { $regex: escapeRegex(q) } }).limit(200).toArray()
-  const found = [...STATIC_ICONS.filter(s => s.name.includes(q)), ...docs.map(d => ({ name: d._id, icon: d.icon, kind: d.kind, part: d.part ?? '' }))]
+  // 넥슨에서 받은 아이콘이 있으면 그쪽을 쓰고, 없는 이름만 미리 넣어 둔 목록(STATIC_ICONS)에서 채운다
+  const known = new Set(docs.map(d => d._id))
+  const found = [...docs.map(d => ({ name: d._id, icon: d.icon, kind: d.kind, part: d.part ?? '' })), ...STATIC_ICONS.filter(s => s.name.includes(q) && !known.has(s.name))]
   return found
     .sort((a, b) => Number(!a.name.startsWith(q)) - Number(!b.name.startsWith(q)) || a.name.length - b.name.length)
     .slice(0, SEARCH_LIMIT)
