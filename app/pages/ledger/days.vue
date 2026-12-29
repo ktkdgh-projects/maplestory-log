@@ -59,8 +59,9 @@ const tiles = computed<{ kind: LedgerSummaryKind, label: string, note: string, v
   ]
 })
 
+// 메소 판매·구매를 적으면 환전 목표도 같이 바뀌므로 함께 새로 받는다
 async function refreshAll() {
-  await Promise.all([refresh(), refreshSettings()])
+  await Promise.all([refresh(), refreshSettings(), refreshNuxtData('cash-goal')])
 }
 
 useHead({ title: '일별 기록 · 메이플스토리로그' })
@@ -74,6 +75,7 @@ useHead({ title: '일별 기록 · 메이플스토리로그' })
       <LedgerWallet :settings="settings ?? null" @changed="refreshAll" />
     </template>
     <template #actions>
+      <LedgerCashGoal />
       <LedgerPager prev-label="지난달" next-label="다음달" :next-disabled="month >= today.slice(0, 7)" @prev="month = shiftMonth(month, -1)" @next="month = shiftMonth(month, 1)">{{ formatMonth(month) }}</LedgerPager>
     </template>
 

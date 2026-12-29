@@ -1,6 +1,6 @@
 // 컬렉션마다 저장되는 문서 모양. 연결·인덱스·컬렉션 목록은 mongo.ts
 import type { ObjectId } from 'mongodb'
-import type { BossLoot, BossRosterCharacter, DropSaleInput, MesoEntryInput, EnhanceKind, HuntInput, ItemIcon, ItemPurchase, KeyStatus } from '#shared/types'
+import type { CashGoal, BossLoot, BossRosterCharacter, DropSaleInput, MesoEntryInput, EnhanceKind, HuntInput, ItemIcon, ItemPurchase, KeyStatus } from '#shared/types'
 import type { MeisterProgress } from '#shared/calc/meister'
 import type { JobTraits } from '#shared/data/jobTraits'
 
@@ -194,6 +194,7 @@ export interface LedgerSettingsDoc {
   feeRate: number
   balanceDate: string | null
   balance: number | null
+  cashGoal?: CashGoal | null
   updatedAt: Date
 }
 

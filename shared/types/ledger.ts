@@ -168,6 +168,29 @@ export interface MesoHistoryResponse {
   series: { date: string, balance: number }[]
 }
 
+// 환전 목표: 기간 안에 메소를 팔아 모을 현금(원). from~to는 YYYY-MM-DD
+export interface CashGoal {
+  target: number
+  from: string
+  to: string
+  // 시작 전에 판 것 중 목표에 넣기로 한 기록 id
+  include?: string[]
+}
+
+// 환전 목표에 세는 기록: 메소 판매(받은 현금)와 메소 구매(쓴 현금)
+export interface CashGoalEntry {
+  id: string
+  date: string
+  type: 'meso-sell' | 'meso-buy'
+  amount: number
+  cash: number
+}
+
+export interface CashGoalResponse {
+  goal: CashGoal | null
+  entries: CashGoalEntry[]
+}
+
 // 조각을 쓴 기록(헥사 강화 등). 메소는 움직이지 않는다
 export interface FragmentUse {
   id: string
