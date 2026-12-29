@@ -15,8 +15,8 @@ export const cashDelta = (e: CashGoalEntry) => (e.type === 'meso-sell' ? e.cash 
 // 목표에 세는 기록인지: 기간 안이거나, 시작 전 기록 중 넣기로 한 것
 export const cashGoalCounts = (goal: CashGoal, e: CashGoalEntry) => (e.date >= goal.from ? e.date <= goal.to : !!goal.include?.includes(e.id))
 
-// quota: 그 달에 채울 돈. last: 그 달 마지막 주의 수요일
-export interface CashGoalMonth { key: string, year: number, month: number, quota: number, saved: number, left: number, ratio: number, hit: boolean, last: string, state: 'past' | 'now' | 'future' }
+// weeks: 그 달에 든 주 수(4~5). quota: 그 달에 채울 돈. last: 그 달 마지막 주의 수요일
+export interface CashGoalMonth { key: string, year: number, month: number, weeks: number, quota: number, saved: number, left: number, ratio: number, hit: boolean, last: string, state: 'past' | 'now' | 'future' }
 
 // 환전 목표 진행. 기간을 주(목~수)로 세고 주를 달로 묶어, 달마다 「남은 돈 ÷ 남은 주 × 그 달 주 수」를 채울 돈으로 잡는다(밀리거나 앞선 돈은 뒤 달들에 고르게 나뉜다)
 export function cashGoalProgress(goal: CashGoal, entries: CashGoalEntry[], today: string) {
@@ -44,6 +44,7 @@ export function cashGoalProgress(goal: CashGoal, entries: CashGoalEntry[], today
       key,
       year: Number(key.slice(0, 4)),
       month: Number(key.slice(5)),
+      weeks,
       quota,
       saved: monthSaved,
       left: Math.max(0, quota - monthSaved),
@@ -57,17 +58,18 @@ export function cashGoalProgress(goal: CashGoal, entries: CashGoalEntry[], today
     weeksLeft -= weeks
   }
 
-  // 기간 밖(시작 전·끝난 뒤)이면 이번 달이 없다
-  const now = months.find(m => m.state === 'now') ?? null
+  // 지금 채울 달: 이번 달, 아직 시작 전이면 첫 달. 기간이 끝났으면 없다
+  const current = months.find(m => m.state !== 'past') ?? null
   const week = weekNo(dayNo(today))
+  // 그 달에서 아직 남은 주(이번 주 포함)
+  const weeksToGo = current ? Math.min(current.weeks, (dayNo(current.last) - week + 1) / 7) : 0
   return {
     saved,
     left: Math.max(0, goal.target - saved),
     ratio: goal.target ? Math.min(1, Math.max(0, saved / goal.target)) : 0,
     months,
-    now,
+    current,
     week: sumOf(counted.filter(e => weekNo(dayNo(e.date)) === week)),
-    // 이번 달 남은 돈을 이번 주부터 남은 주로 나눈 값
-    weekNeed: now ? Math.round(now.left / Math.max(1, (dayNo(now.last) - week + 1) / 7)) : 0,
+    weekNeed: current ? Math.round(current.left / Math.max(1, weeksToGo)) : 0,
   }
 }

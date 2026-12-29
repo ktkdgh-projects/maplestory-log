@@ -12,13 +12,15 @@ const entries = computed(() => data.value?.entries ?? [])
 const progress = computed(() => (goal.value ? cashGoalProgress(goal.value, entries.value, today) : null))
 
 const won = (n: number) => `${formatKoreanNumber(n)}원`
+// 제목 줄 버튼은 만 원까지만 짧게
+const man = (n: number) => (Math.abs(n) < 5000 ? '0' : `${Math.round(n / 1e4).toLocaleString('ko-KR')}만`)
 const percentOf = (ratio: number) => `${(ratio * 100).toFixed(ratio < 0.1 ? 1 : 0)}%`
-// 크게 보여 줄 것은 이번 달. 기간 밖(시작 전·끝난 뒤)이면 전체를 보여 준다
+// 크게 보여 줄 것은 지금 채울 달(시작 전이면 첫 달). 기간이 끝났으면 전체를 보여 준다
 const focus = computed(() => {
   const p = progress.value
   if (!p || !goal.value) return null
-  return p.now
-    ? { title: `${p.now.month}월 목표`, saved: p.now.saved, of: p.now.quota, ratio: p.now.ratio, left: p.now.left }
+  return p.current
+    ? { title: `${p.current.month}월 목표 · ${p.current.weeks}주`, saved: p.current.saved, of: p.current.quota, ratio: p.current.ratio, left: p.current.left }
     : { title: '전체 목표', saved: p.saved, of: goal.value.target, ratio: p.ratio, left: p.left }
 })
 // 달 칸: 해마다 한 줄, 1~12월 자리에 놓는다(기간에 없는 달은 빈자리)
@@ -144,8 +146,8 @@ async function clearGoal() {
     <svg class="chip-icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25" /><circle cx="8" cy="8" r="3.25" /><circle class="dot" cx="8" cy="8" r="1" /></svg>
     <span class="chip-label">목표</span>
     <template v-if="focus">
-      <b>{{ formatKoreanNumber(focus.saved) }}</b>
-      <span class="chip-of">/ {{ won(focus.of) }}</span>
+      <b>{{ man(focus.saved) }}</b>
+      <span class="chip-of">/ {{ man(focus.of) }}</span>
       <span class="chip-bar"><i :style="{ width: `${focus.ratio * 100}%` }" /></span>
     </template>
   </button>
@@ -193,12 +195,12 @@ async function clearGoal() {
     <template v-else>
       <template v-if="goal && progress && focus">
         <div class="hero">
-          <span class="label">{{ focus.title }}<template v-if="progress.now"> · {{ formatDay(progress.now.last) }}까지</template><template v-else> · {{ goal.to.replaceAll('-', '.') }}까지</template></span>
+          <span class="label">{{ focus.title }}<template v-if="progress.current"> · {{ formatDay(progress.current.last) }}까지</template><template v-else> · {{ goal.to.replaceAll('-', '.') }}까지</template></span>
           <p class="big"><b>{{ won(focus.saved) }}</b><span>/ {{ won(focus.of) }}</span><em>{{ percentOf(focus.ratio) }}</em></p>
           <div class="bar"><i :style="{ width: `${focus.ratio * 100}%` }" /></div>
           <p class="under">
             <span>{{ focus.left ? `남은 돈 ${won(focus.left)}` : '다 채웠어요' }}</span>
-            <span v-if="progress.now">이번 주 {{ won(progress.week) }}<template v-if="progress.weekNeed"> · 주마다 {{ won(progress.weekNeed) }}</template></span>
+            <span v-if="progress.current"><template v-if="progress.current.state === 'now'">이번 주 {{ won(progress.week) }} · </template>주마다 {{ won(progress.weekNeed) }}</span>
           </p>
         </div>
 
@@ -215,7 +217,7 @@ async function clearGoal() {
         </section>
 
         <!-- 이번 달이 없으면 맨 위가 이미 전체라 같은 줄을 또 두지 않는다 -->
-        <p v-if="progress.now" class="whole">
+        <p v-if="progress.current" class="whole">
           <span>전체 <b>{{ won(progress.saved) }}</b> / {{ won(goal.target) }} · {{ percentOf(progress.ratio) }}</span>
           <span>{{ goal.to.replaceAll('-', '.') }}까지</span>
         </p>
