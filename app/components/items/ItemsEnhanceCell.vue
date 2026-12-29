@@ -76,6 +76,12 @@ const timeline = computed(() => [
   ...days.value.map(d => ({ date: d.date, kind: 'record' as const, amount: d.sum, cost: d.cost, copy: d.copy })),
 ].sort((a, b) => b.date.localeCompare(a.date)))
 
+// 같은 이름 줄: 참고 기록을 이 줄 내역으로 바로 넣는다. 넣은 날은 다른 줄 참고에서 빠진다
+const enteredDates = computed(() => new Set(props.entries.map(e => e.date)))
+function take(day: ItemPurchase) {
+  emit('saveEntries', sorted([...props.entries, { date: day.date, amount: Math.round(day.amount) }]))
+}
+
 const referenceTotal = computed(() => Math.round(props.referenceDays.reduce((n, d) => n + d.amount, 0)))
 
 // 직접 입력
@@ -196,16 +202,19 @@ const reviewLink = (day: string) => (props.ocid ? { path: '/review', query: { oc
 
       <!-- 직접 입력 -->
       <template v-else>
-        <p v-if="!recordable" class="muted small intro">{{ ocid ? '같은 이름 장비가 여러 줄이라 어느 줄에 쓴 건지 알 수 없어요. 아래 값을 보고 줄마다 직접 나눠 적어 주세요.' : '캐릭터를 연결하지 않은 시트라 강화 기록을 볼 수 없어요. 쓴 금액을 직접 적어 주세요.' }}</p>
+        <p v-if="!recordable" class="muted small intro">{{ ocid ? '같은 이름 장비가 여러 줄이라 어느 줄에 쓴 건지 알 수 없어요. 이 장비에 쓴 날만 「이 줄에 넣기」를 눌러 주세요. 넣은 날은 다른 줄에서 사라져요.' : '캐릭터를 연결하지 않은 시트라 강화 기록을 볼 수 없어요. 쓴 금액을 직접 적어 주세요.' }}</p>
         <!-- 같은 이름 장비 전체로 쓴 값(참고). 줄에 저절로 채우진 않는다 -->
         <section v-if="!recordable && referenceDays.length" class="block">
-          <header><b>강화 기록으로 센 값</b><small class="muted">같은 이름 장비 전체{{ kind === 'starforce' ? ' · 노작 값 빼고' : '' }}</small></header>
+          <header><b>강화 기록으로 센 값</b><small class="muted">다른 줄에 넣은 날은 빼고{{ kind === 'starforce' ? ' · 노작 값 빼고' : '' }}</small></header>
           <p class="ref-total">{{ formatKoreanNumber(referenceTotal) }}</p>
           <ol class="timeline">
             <li v-for="d in [...referenceDays].reverse()" :key="d.date" class="record">
               <span class="date" :class="{ today: d.date === today }">{{ dayText(d.date) }}</span>
               <span class="kind">기록</span>
-              <span class="detail" />
+              <span class="detail">
+                <span v-if="enteredDates.has(d.date)" class="taken">✓ 이 줄에 적음</span>
+                <button v-else type="button" class="take" :aria-label="`${formatDay(d.date)} 기록을 이 줄에 넣기`" @click="take(d)">이 줄에 넣기</button>
+              </span>
               <b class="num">{{ formatKoreanNumber(Math.round(d.amount)) }}</b>
               <NuxtLink v-if="reviewLink(d.date)" :to="reviewLink(d.date)!" class="go" :aria-label="`${formatDay(d.date)} 강화 결산`" @click="open = false">→</NuxtLink>
               <span v-else />
@@ -671,6 +680,24 @@ const reviewLink = (day: string) => (props.ocid ? { path: '/review', query: { oc
   font-size: 12px;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+.take {
+  height: 24px;
+  padding: 0 9px;
+  background: none;
+  border: 1px solid var(--panel-line);
+  border-radius: 6px;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.take:hover {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.taken {
+  color: var(--gain);
 }
 .detail em {
   color: var(--gold);

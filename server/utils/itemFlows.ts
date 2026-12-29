@@ -5,7 +5,7 @@ import { DEFAULT_AUCTION_FEE } from '#shared/data/auction'
 import { ITEM_FLOW_LABELS } from '#shared/data/mesoEntries'
 import type { ItemRowDoc, ItemSheetDoc } from './mongo'
 
-// shared: 같은 캐릭터에 같은 이름 장비가 여러 줄이라 줄에 채우지 않고 그 이름 전체 값만 참고로 담은 것. *Days: 날짜별 내역
+// shared: 같은 캐릭터에 같은 이름 장비가 여러 줄이라 줄에 채우지 않고 그 이름으로 쓴 값만 참고로 담은 것(다른 줄에 이미 적은 날은 그만큼 뺀다). *Days: 날짜별 내역
 export interface RowReference { shared: boolean, starforceDays: ItemPurchase[], potentialDays: ItemPurchase[], copies: ItemCopy[] }
 
 // 강화 기록이 수백 건이라 비용 계산(eventMeso)에 쓰는 필드만 받는다
@@ -41,6 +41,15 @@ export async function rowReferences(userId: ObjectId, sheets: ItemSheetDoc[], ro
   const byItem = Map.groupBy(docs, d => key(d.character, d.item))
   const restoresByItem = Map.groupBy(restores, r => key(r.character, r.item))
 
+  // 줄에 직접 적어 둔 강화 내역의 날짜별 합
+  const enteredOf = (row: ItemRowDoc, kind: 'starforce' | 'potential') => {
+    const days = new Map<string, number>()
+    const date = row[`${kind}Date`]
+    const entries = row[`${kind}Entries`] ?? (row[kind] && date ? [{ date, amount: row[kind] }] : [])
+    for (const e of entries) days.set(e.date, (days.get(e.date) ?? 0) + e.amount)
+    return days
+  }
+
   for (const row of linked) {
     // 같은 이름이 여러 줄이면 어느 줄에 쓴 건지 몰라 줄에 채우진 않고, 그 이름 전체로 쓴 값만 참고로 내려 준다(구매일로 자르지 않고 노작 칸도 없다)
     const shared = rowsByKey.get(rowKey(row))!.length > 1
@@ -68,8 +77,16 @@ export async function rowReferences(userId: ObjectId, sheets: ItemSheetDoc[], ro
         if (price) add(starforceDays, r.at, price)
       }
     }
-    const list = (days: Map<string, number>) => [...days].map(([date, amount]) => ({ date, amount })).sort((a, b) => a.date.localeCompare(b.date))
-    result.set(row._id.toHexString(), { shared, starforceDays: list(starforceDays), potentialDays: list(potentialDays), copies: copies.sort((a, b) => a.date.localeCompare(b.date)) })
+    // 같은 이름의 다른 줄에 이미 적은 날은 그 금액만큼 빼서, 한 번 넣은 기록이 다른 줄에 또 뜨지 않게 한다
+    const others = shared ? rowsByKey.get(rowKey(row))!.filter(r => !r._id.equals(row._id)) : []
+    const list = (days: Map<string, number>, kind: 'starforce' | 'potential') => {
+      const taken = others.map(r => enteredOf(r, kind))
+      return [...days]
+        .map(([date, amount]) => ({ date, amount: Math.round(amount) - taken.reduce((n, t) => n + (t.get(date) ?? 0), 0) }))
+        .filter(d => d.amount > 0)
+        .sort((a, b) => a.date.localeCompare(b.date))
+    }
+    result.set(row._id.toHexString(), { shared, starforceDays: list(starforceDays, 'starforce'), potentialDays: list(potentialDays, 'potential'), copies: copies.sort((a, b) => a.date.localeCompare(b.date)) })
   }
   return result
 }
