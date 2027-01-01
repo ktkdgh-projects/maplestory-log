@@ -3,7 +3,7 @@ import { verifyDiscordSignature } from '../../utils/discord/verify'
 import { PARTY_CHARACTER, PARTY_OLD_PAGES, PARTY_REFRESH, RESPONSE, askPartyCharacter, connectParty, openOldPartyPage, partyNotice, refreshParty, savePartyCharacter, type DiscordInteraction } from '../../utils/discord/party'
 import { castPartyVote } from '../../utils/discord/week'
 import { runLeaderAction } from '../../utils/discord/leader'
-import { askPartyChangeReason, cancelPartyChange, okPartyChange, openPartyChange, pickPartyChange, submitPartyChange } from '../../utils/discord/change'
+import { askPartyChangeReason, cancelPartyChange, okPartyChange, openPartyChange, pickPartyChange, pickPartyChangeDay, submitPartyChange } from '../../utils/discord/change'
 
 const INTERACTION = { ping: 1, command: 2, component: 3, modalSubmit: 5 } as const
 const MAX_AGE_SEC = 5 * 60
@@ -17,6 +17,7 @@ const COMPONENTS: [string, Handler][] = [
   ['lead:', runLeaderAction],
   ['vote:', castPartyVote],
   ['chg:open:', openPartyChange],
+  ['chg:day:', pickPartyChangeDay],
   ['chg:sel:', pickPartyChange],
   ['chg:reason:', askPartyChangeReason],
   ['chg:ok:', okPartyChange],

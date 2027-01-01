@@ -1,4 +1,4 @@
-import { PARTY_SLOT_COUNT, PARTY_SLOTS_PER_DAY } from '#shared/data/party'
+import { partyCells, partyGrid } from '#shared/data/party'
 import { botRateLimit, useBotCollections } from '../../utils/discord/db'
 import { partyTime } from '../../utils/discord/time'
 import { partyOfBotUser } from '../../utils/discord/webAuth'
@@ -15,12 +15,14 @@ export default defineEventHandler(async (event) => {
   if (weekDoc && weekDoc.phase !== 'collect') throw createError({ statusCode: 409, message: '마감됐어요. 투표가 시작돼서 더는 고칠 수 없어요.' })
 
   const slots = body?.slots
-  if (!Array.isArray(slots) || slots.length > PARTY_SLOT_COUNT || slots.some(s => !Number.isInteger(s) || s < fromDay * PARTY_SLOTS_PER_DAY || s >= PARTY_SLOT_COUNT)) {
+  const grid = partyGrid(week)
+  const open = new Set(partyCells(week).filter(cell => cell >= fromDay * grid.perDay))
+  if (!Array.isArray(slots) || slots.length > open.size || slots.some(s => !open.has(s))) {
     throw createError({ statusCode: 400, message: '시간을 다시 골라 주세요.' })
   }
   await availability.updateOne(
     { userId, week },
-    { $set: { slots: [...new Set(slots as number[])].sort((a, b) => a - b), updatedAt: new Date() } },
+    { $set: { slots: [...new Set(slots as number[])].sort((a, b) => a - b), hourly: grid.hourly, updatedAt: new Date() } },
     { upsert: true },
   )
   return partyTime(party, userId, week, fromDay)

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import type { PartyLeadAction, PartyLeadResponse, PartyWeekStep } from '#shared/types'
-import { PARTY_SLOT_COUNT, PARTY_SLOTS_PER_DAY, partyWeekDays } from '#shared/data/party'
+import type { PartyLeadAction, PartyLeadResponse, PartyMarkKind, PartyWeekStep } from '#shared/types'
+import { PARTY_ABSENT_MAX, partyAbsentTotal, partyGrid, partySlot, partySlotDay, partySlotHour, partyWeekDays } from '#shared/data/party'
 
 definePageMeta({ layout: false })
 useHead({
@@ -17,22 +17,62 @@ const busy = ref(false)
 const message = ref('')
 const failed = ref(false)
 const picked = ref<number | null>(null)
-// 이번 주만 다르게: 받을 첫 요일(목=0)과 마감. 누르면 전원에게 알림이 가므로 두 번 눌러야 시작한다
-const customFromDay = ref(0)
-const customDeadline = ref('')
-const customArmed = ref(false)
-const weekDays = computed(() => Array.from({ length: 7 }, (_, d) => ({ d, label: formatDayWeek(addDays(data.value!.week, d)) })))
-async function startCustom() {
-  if (!customArmed.value) {
-    customArmed.value = true
+// 채널에 알림이 가는 버튼은 같은 버튼을 두 번 눌러야 한다. armed는 한 번 눌러 둔 버튼의 이름
+const armed = ref('')
+async function pressTwice(key: string, action: PartyLeadAction) {
+  if (armed.value !== key) {
+    armed.value = key
     return
   }
-  customArmed.value = false
-  await act({ action: 'custom', fromDay: customFromDay.value, deadline: new Date(customDeadline.value).toISOString() })
+  armed.value = ''
+  await act(action)
 }
-watch([customFromDay, customDeadline], () => {
-  customArmed.value = false
+
+// 이번 주만 다르게: 받을 첫 요일(목=0)과 마감
+const customFromDay = ref(0)
+const customDeadline = ref('')
+// 요일 칩은 "목 31"처럼 짧게 적어 한 줄 7칸에 맞춘다
+const dayChips = (week: string) => partyWeekDays(week, 0).map(day => ({ d: day.d, label: `${day.label} ${day.date}` }))
+const weekDays = computed(() => dayChips(data.value!.week))
+const startCustom = () => pressTwice('custom', { action: 'custom', fromDay: customFromDay.value, deadline: new Date(customDeadline.value).toISOString() })
+
+// 보스 시간 옮기기: 잡담에서 정한 시간으로 파티장이 바로 바꾼다
+const moveDay = ref(0)
+const moveHour = ref(0)
+const moveOffset = ref(0)
+// 지난 시간을 막는 기준. 서버에서 그린 화면과 어긋나지 않게 화면이 뜬 뒤에 채운다
+const nowMs = ref(0)
+const moveWeek = computed(() => data.value!.boss?.week ?? data.value!.week)
+// moveHour는 시작하는 시(20이면 20시). 주에 따라 고를 수 있는 시와 미룰 수 있는 분이 다르다
+const moveGrid = computed(() => partyGrid(moveWeek.value))
+const lastOffset = computed(() => moveGrid.value.offsets.at(-1)!)
+const moveSlot = computed(() => partySlot(moveWeek.value, moveDay.value, moveHour.value))
+const startPast = (day: number, hour: number, offset: number) => new Date(`${addDays(moveWeek.value, day)}T${String(hour).padStart(2, '0')}:00:00+09:00`).getTime() + offset * 60 * 1000 <= nowMs.value
+const moveDays = computed(() => dayChips(moveWeek.value).map(day => ({ ...day, past: startPast(day.d, moveGrid.value.starts.at(-1)!, lastOffset.value) })))
+const moveHours = computed(() => moveGrid.value.starts.map(h => ({ h, label: `${h}시`, past: startPast(moveDay.value, h, lastOffset.value) })))
+// 고른 시에서 시작을 미루는 분(정각, 30분, …)
+const moveStarts = computed(() => moveGrid.value.offsets.map(offset => ({ offset, label: `${moveHour.value + Math.floor(offset / 60)}:${String(offset % 60).padStart(2, '0')}`, past: startPast(moveDay.value, moveHour.value, offset) })))
+const moveBlocked = computed(() => {
+  const boss = data.value!.boss
+  return !boss || (moveSlot.value === boss.slot && moveOffset.value === boss.offset) || startPast(moveDay.value, moveHour.value, moveOffset.value)
 })
+// 옮길 보스가 바뀔 때만 지금 보스 시간으로 맞춘다(몇 초마다 새로 받아도 고르던 칸은 그대로)
+watch(() => data.value?.boss && `${data.value.boss.week}:${data.value.boss.slot}:${data.value.boss.offset}`, () => {
+  const boss = data.value?.boss
+  if (!boss) return
+  moveDay.value = partySlotDay(boss.week, boss.slot)
+  moveHour.value = partySlotHour(boss.week, boss.slot)
+  moveOffset.value = boss.offset
+}, { immediate: true })
+const moveBoss = () => pressTwice('move', { action: 'move', week: moveWeek.value, slot: moveSlot.value, offset: moveOffset.value })
+// 고른 값을 바꾸면 눌러 둔 버튼을 푼다
+watch([customFromDay, customDeadline, moveDay, moveHour, moveOffset], () => {
+  armed.value = ''
+})
+
+const MARK_LABELS: Record<PartyMarkKind, string> = { late: '지각', absent: '미참여' }
+const MARK_KINDS: PartyMarkKind[] = ['late', 'absent']
+const markDay = (at: string) => formatDayWeek(kstDateOf(new Date(at)))
 
 async function act(action: PartyLeadAction) {
   busy.value = true
@@ -54,7 +94,11 @@ const run = (step: PartyWeekStep) => act({ action: 'run', step })
 
 let timer: ReturnType<typeof setInterval> | undefined
 onMounted(() => {
-  timer = setInterval(() => !busy.value && !document.hidden && refresh(), REFRESH_MS)
+  nowMs.value = Date.now()
+  timer = setInterval(() => {
+    nowMs.value = Date.now()
+    if (!busy.value && !document.hidden) refresh()
+  }, REFRESH_MS)
 })
 onBeforeUnmount(() => clearInterval(timer))
 
@@ -83,17 +127,19 @@ const autos = (keys: PartyWeekStep[]) => keys.map(stepTime)
 // 파티원이 적은 시간표: 모두 겹쳐 보거나(null) 한 사람만 본다
 const viewer = ref<number | null>(null)
 const tableDays = computed(() => partyWeekDays(data.value!.week, data.value!.customFromDay ?? 0))
-// 2시간 칸마다 한 줄, 그 안에 요일별 칸
+// 시간 칸마다 한 줄, 그 안에 요일별 칸
 const tableRows = computed(() => {
   const everyone = viewer.value === null
   const shown = everyone ? data.value!.members : [data.value!.members[viewer.value!]]
   const total = everyone ? submitted.value : 1
-  const counts = Array.from({ length: PARTY_SLOT_COUNT }, () => 0)
+  const week = data.value!.week
+  const grid = partyGrid(week)
+  const counts = Array.from({ length: 7 * grid.perDay }, () => 0)
   for (const member of shown) for (const slot of member?.slots ?? []) counts[slot]!++
-  return Array.from({ length: PARTY_SLOTS_PER_DAY }, (_, s) => ({
-    hour: s * 2,
+  return grid.hours.map(hour => ({
+    hour,
     cells: tableDays.value.map((day) => {
-      const count = counts[day.d * PARTY_SLOTS_PER_DAY + s]!
+      const count = counts[partySlot(week, day.d, hour)]!
       const full = count > 0 && count === total
       // 모두 되는 칸이 도드라지게, 일부만 되는 칸은 옅게 칠한다
       return { d: day.d, off: day.off, full, heat: `${full || !total ? 0 : count / total * 55}%`, text: everyone && count ? count : '' }
@@ -113,12 +159,10 @@ const tableRows = computed(() => {
     <template v-else>
       <header class="head">
         <p class="brand">레다봇 · {{ data.partyName }}</p>
-        <div class="title">
-          <h1>파티장 화면</h1>
-          <NuxtLink class="btn ghost compact" :to="{ path: '/party/time', query: { p: partyId } }">내 시간표</NuxtLink>
-        </div>
+        <h1>파티장 화면</h1>
         <p class="sub">{{ formatDayWeek(data.week) }} ~ {{ formatDayWeek(addDays(data.week, 6)) }} · 버튼을 누르면 파티 채널에 올라가요</p>
       </header>
+      <PartyNav :party-id="partyId" current="lead" leader />
 
       <p class="note" :class="{ bad: failed, on: message }" role="status">{{ message || '정해진 시각에 알아서 올라가요. 먼저 올리고 싶을 때만 눌러 주세요.' }}</p>
 
@@ -165,6 +209,10 @@ const tableRows = computed(() => {
           <span class="pill">{{ STAGE_LABELS[stages.vote] }}</span>
         </div>
 
+        <ul v-if="data.others.length" class="others">
+          <li v-for="o in data.others" :key="o.name" :class="{ set: o.label }"><b>{{ o.name }}</b>{{ o.label ?? '아직 안 정했어요' }}</li>
+        </ul>
+
         <template v-if="data.candidates.length">
           <p class="count">투표 <b>{{ voted }}</b> / {{ data.members.length }}</p>
           <ul class="chips">
@@ -181,7 +229,7 @@ const tableRows = computed(() => {
                 @click="picked = picked === c.slot ? null : c.slot"
               >
                 <span class="place">{{ i + 1 }}위</span>
-                <span class="when">{{ c.label }}<small v-if="c.conflict">파티원 일정과 겹쳐요</small><small v-else-if="c.missing">한 명 안 됨</small><small v-else-if="data.confirmed?.slot === c.slot">확정</small></span>
+                <span class="when">{{ c.label }}<small v-if="c.clash">{{ c.clash }} 보스와 겹쳐요</small><small v-else-if="c.conflict">파티원 일정과 겹쳐요</small><small v-else-if="c.missing">한 명 안 됨</small><small v-else-if="data.confirmed?.slot === c.slot">확정</small></span>
                 <span class="bar"><i :style="{ width: `${data.members.length ? c.votes / data.members.length * 100 : 0}%` }" /></span>
                 <span class="votes">{{ c.votes }}표</span>
               </button>
@@ -206,7 +254,7 @@ const tableRows = computed(() => {
           <h2>공지</h2>
           <span class="pill">{{ STAGE_LABELS[stages.notice] }}</span>
         </div>
-        <p v-if="data.confirmed" class="confirmed">{{ data.confirmed.label }}</p>
+        <p v-if="data.confirmed" class="boss-time">{{ data.confirmed.label }}</p>
         <p v-else class="sub">시간을 확정하면 여기에 보여요.</p>
         <p v-if="data.changeOpen" class="sub">일정 변경 요청이 진행 중이에요.</p>
         <div class="actions">
@@ -216,6 +264,51 @@ const tableRows = computed(() => {
         <ul class="autos">
           <li v-for="s in autos(['notice', 'remindBoss'])" :key="s.key" :class="{ done: s.done }">{{ s.label }} · {{ s.key === 'notice' ? '확정하면 바로' : s.text }}</li>
         </ul>
+
+        <div class="move">
+          <h3>보스 시간 옮기기</h3>
+          <p class="sub">{{ data.boss ? `지금 ${data.boss.label} · 잡담에서 정한 시간으로 바로 옮겨요. 시작부터 2시간을 보스 시간으로 잡고 채널에 다시 공지돼요.` : '보스 시간을 확정하면 옮길 수 있어요.' }}</p>
+          <div class="field">
+            <span>요일</span>
+            <div class="chips days">
+              <button v-for="day in moveDays" :key="day.d" type="button" class="pick" :class="{ on: moveDay === day.d }" :aria-pressed="moveDay === day.d" :disabled="!data.boss || day.past" @click="moveDay = day.d">{{ day.label }}</button>
+            </div>
+          </div>
+          <div class="field">
+            <span>시작하는 시</span>
+            <div class="chips hours" :style="{ '--cols': moveHours.length > 12 ? 7 : 6 }">
+              <button v-for="hour in moveHours" :key="hour.h" type="button" class="pick" :class="{ on: moveHour === hour.h }" :aria-pressed="moveHour === hour.h" :disabled="!data.boss || hour.past" @click="moveHour = hour.h">{{ hour.label }}</button>
+            </div>
+          </div>
+          <div class="field">
+            <span>시작하는 분</span>
+            <div class="chips starts" :style="{ '--cols': moveStarts.length }">
+              <button v-for="start in moveStarts" :key="start.offset" type="button" class="pick" :class="{ on: moveOffset === start.offset }" :aria-pressed="moveOffset === start.offset" :disabled="!data.boss || start.past" @click="moveOffset = start.offset">{{ start.label }}</button>
+            </div>
+          </div>
+          <div class="actions">
+            <button type="button" class="btn compact" :class="{ ghost: armed !== 'move' }" :disabled="busy || moveBlocked" @click="moveBoss">{{ armed === 'move' ? '한 번 더 누르면 전원에게 알림이 가요' : '이 시간으로 옮기기' }}</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>지각·미참여</h2>
+        <p class="sub">적으면 채널에 알려요. 지각 2회는 미참여 1회로 치고, 합산 {{ PARTY_ABSENT_MAX }}회면 멤버를 바꿔요.</p>
+        <ul class="roll">
+          <li v-for="m in data.members" :key="m.id">
+            <span class="name">{{ m.character }}<small>지각 {{ m.late }} · 미참여 {{ m.absent }}</small></span>
+            <span class="total" :class="{ over: partyAbsentTotal(m.late, m.absent) >= PARTY_ABSENT_MAX }">{{ partyAbsentTotal(m.late, m.absent) }} / {{ PARTY_ABSENT_MAX }}</span>
+            <button v-for="kind in MARK_KINDS" :key="kind" type="button" class="pick mark" :class="{ on: armed === `${m.id}:${kind}` }" :disabled="busy" @click="pressTwice(`${m.id}:${kind}`, { action: 'mark', memberId: m.id, kind })">{{ armed === `${m.id}:${kind}` ? '한 번 더' : MARK_LABELS[kind] }}</button>
+          </li>
+        </ul>
+        <ul v-if="data.marks.length" class="log">
+          <li v-for="mark in data.marks" :key="mark.id">
+            <span>{{ markDay(mark.at) }} · {{ mark.character }} · {{ MARK_LABELS[mark.kind] }}</span>
+            <button type="button" class="pick mark" :class="{ on: armed === mark.id }" :disabled="busy" @click="pressTwice(mark.id, { action: 'unmark', markId: mark.id })">{{ armed === mark.id ? '한 번 더' : '지우기' }}</button>
+          </li>
+        </ul>
+        <p v-else class="sub">아직 적은 기록이 없어요.</p>
       </section>
 
       <section class="card">
@@ -223,7 +316,7 @@ const tableRows = computed(() => {
         <p class="sub">이번 주 진행을 처음으로 되돌리고, 고른 요일과 마감으로 지금 알림을 올려요. 마감 3시간 전 미제출 태그, 마감에 투표 시작, 3시간 뒤 투표 마감이고 확정하면 바로 공지돼요.<template v-if="data.customFromDay !== null"> 지금은 따로 잡은 일정으로 진행 중이에요.</template></p>
         <div class="field">
           <span>이 요일부터 받기</span>
-          <div class="chips">
+          <div class="chips days">
             <button v-for="day in weekDays" :key="day.d" type="button" class="pick" :class="{ on: customFromDay === day.d }" :aria-pressed="customFromDay === day.d" @click="customFromDay = day.d">{{ day.label }}</button>
           </div>
         </div>
@@ -232,7 +325,7 @@ const tableRows = computed(() => {
           <input id="lead-deadline" v-model="customDeadline" type="datetime-local">
         </label>
         <div class="actions">
-          <button type="button" class="btn compact" :class="{ ghost: !customArmed }" :disabled="busy || !customDeadline" @click="startCustom">{{ customArmed ? '한 번 더 누르면 전원에게 알림이 가요' : '이 일정으로 다시 시작' }}</button>
+          <button type="button" class="btn compact" :class="{ ghost: armed !== 'custom' }" :disabled="busy || !customDeadline" @click="startCustom">{{ armed === 'custom' ? '한 번 더 누르면 전원에게 알림이 가요' : '이 일정으로 다시 시작' }}</button>
         </div>
       </section>
     </template>
@@ -254,12 +347,6 @@ const tableRows = computed(() => {
   color: var(--gold);
   font-family: var(--f-title);
   font-size: 15px;
-}
-.title {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
 }
 h1 {
   margin: 0;
@@ -382,6 +469,37 @@ h2 {
   color: var(--gain);
 }
 
+/* 내가 함께 들어가 있는 다른 파티의 이번 주 보스 */
+.others {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.others li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 38px;
+  padding: 6px 10px;
+  background: var(--panel);
+  border: 1px dashed var(--panel-line);
+  border-radius: 8px;
+  color: var(--sub);
+  font-size: 14px;
+}
+.others li.set {
+  border-style: solid;
+  border-color: var(--gold);
+  color: var(--text);
+}
+.others b {
+  color: var(--gold);
+  font-weight: 700;
+}
+
 .ranking {
   display: grid;
   gap: 6px;
@@ -446,7 +564,7 @@ h2 {
   font-size: 13px;
 }
 
-.confirmed {
+.boss-time {
   margin: 0;
   font-family: var(--f-title);
   font-size: 26px;
@@ -462,6 +580,83 @@ h2 {
   gap: 6px;
   margin-top: 12px;
   font-size: 14px;
+}
+.move {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--panel-line);
+}
+h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+/* 칸 수가 정해진 줄은 같은 너비로 맞춰 가지런히 놓는다 */
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.hours,
+.starts {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+}
+.days .pick,
+.hours .pick,
+.starts .pick {
+  padding: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.roll,
+.log {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.roll li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 6px 10px;
+  background: var(--panel);
+  border: 1px solid var(--panel-line);
+  border-radius: 8px;
+  font-size: 14px;
+}
+.name small {
+  display: block;
+  color: var(--sub);
+  font-size: 12px;
+}
+.total {
+  color: var(--sub);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.total.over {
+  color: var(--loss);
+}
+/* 누르면 글자가 「한 번 더」로 바뀌어도 너비가 그대로다 */
+.mark {
+  min-width: 64px;
+  padding: 0;
+}
+.log {
+  padding-top: 12px;
+  border-top: 1px solid var(--panel-line);
+  color: var(--sub);
+  font-size: 13px;
+}
+.log li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 .field input {
   min-height: 44px;

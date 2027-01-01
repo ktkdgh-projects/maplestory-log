@@ -7,5 +7,5 @@ export default defineEventHandler(async (event) => {
   const { party, userId } = await requirePartyLeader(event, getQuery(event).p)
   await botRateLimit('lead-get', userId, 120, 60)
   setHeader(event, 'cache-control', 'private, no-store')
-  return leaderState(party, await partyWeek(party._id, partyCycleWeek()))
+  return leaderState(party, await partyWeek(party._id, partyCycleWeek()), userId)
 })

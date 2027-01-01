@@ -1,5 +1,5 @@
 import type { Db, ObjectId } from 'mongodb'
-import type { PartyWeekPhase, PartyWeekStep } from '#shared/types'
+import type { PartyMarkKind, PartyWeekPhase, PartyWeekStep } from '#shared/types'
 import { getMongoClient } from '../mongo'
 
 // 레다봇 데이터는 메이플로그 DB와 섞이지 않게 같은 클러스터의 다른 데이터베이스에 둔다
@@ -9,6 +9,15 @@ export interface PartyMember {
   userId: string
   character: string
   joinedAt: Date
+}
+
+// 파티장이 적은 지각·미참여 한 건. messageId는 채널에 올린 기록 메시지(지우면 같이 지운다)
+export interface PartyMark {
+  id: string
+  userId: string
+  kind: PartyMarkKind
+  at: Date
+  messageId: string | null
 }
 
 export interface PartyDoc {
@@ -22,16 +31,19 @@ export interface PartyDoc {
   rosterMessageId?: string | null
   // 채널 권한으로 명단을 마지막으로 맞춘 시각
   rosterSyncedAt?: Date
+  marks?: PartyMark[]
   createdAt: Date
   updatedAt: Date
 }
 
-// 사람의 시간은 하나라서 파티가 아니라 사람 + 주로 저장한다. slots는 요일(목=0)×12 + 2시간 칸 번호
-interface AvailabilityDoc {
+// 사람의 시간은 하나라서 파티가 아니라 사람 + 주로 저장한다. slots는 그 주의 칸 번호(shared/data/party)
+export interface AvailabilityDoc {
   _id: ObjectId
   userId: string
   week: string
   slots: number[]
+  // 1시간 칸 번호로 저장했으면 true. 없으면 2시간 칸 번호다
+  hourly?: boolean
   updatedAt: Date
 }
 
@@ -62,6 +74,8 @@ export interface WeekDoc {
   votes: Record<string, number>
   voteMessageId: string | null
   confirmed: number | null
+  // 확정한 칸 안에서 몇 분 뒤에 시작하는지. 없으면 정각
+  offset?: number
   done: Partial<Record<WeekStep, Date>>
   // 그 주만 다르게 잡은 일정: 단계 시각을 바꾸고, fromDay(목=0)부터의 요일만 받는다
   custom: { steps: Partial<Record<WeekStep, Date>>, fromDay: number } | null

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { PartyTimeResponse } from '#shared/types'
-import { PARTY_SLOT_COUNT, PARTY_SLOTS_PER_DAY, partyDayRanges, partyWeekDays } from '#shared/data/party'
+import { partyDayRanges, partyGrid, partySlot, partyWeekDays } from '#shared/data/party'
 
 definePageMeta({ layout: false })
 useHead({
@@ -8,30 +8,33 @@ useHead({
   meta: [{ name: 'robots', content: 'noindex' }],
 })
 
-// 세 칸(6시간)씩 묶어 시간대 이름을 붙인다
+// 6시간씩 묶어 시간대 이름을 붙인다
 const BANDS = ['새벽', '오전', '오후', '저녁']
-const BAND_SIZE = PARTY_SLOTS_PER_DAY / BANDS.length
-const ROWS = Array.from({ length: PARTY_SLOTS_PER_DAY }, (_, s) => ({ s, hour: s * 2, band: s % BAND_SIZE === 0 ? BANDS[s / BAND_SIZE]! : '' }))
-// 요일 번호는 목요일부터 센다: 목0 금1 토2 일3 월4 화5 수6
+// 요일 번호는 목요일부터 센다: 목0 금1 토2 일3 월4 화5 수6. from~to는 시
 const PRESETS = [
-  { label: '평일 20~24시', days: [0, 1, 4, 5, 6], from: 10, to: 12 },
-  { label: '주말 12~24시', days: [2, 3], from: 6, to: 12 },
-  { label: '매일 22~24시', days: [0, 1, 2, 3, 4, 5, 6], from: 11, to: 12 },
+  { label: '평일 20~24시', days: [0, 1, 4, 5, 6], from: 20, to: 24 },
+  { label: '주말 12~24시', days: [2, 3], from: 12, to: 24 },
+  { label: '매일 22~24시', days: [0, 1, 2, 3, 4, 5, 6], from: 22, to: 24 },
 ]
 
 const { partyId, data, openError } = await usePartyPage<PartyTimeResponse>('/api/discord/time')
 
-const toPicked = (slots: number[]) => Array.from({ length: PARTY_SLOT_COUNT }, (_, i) => slots.includes(i))
+// 주에 따라 칸이 1시간이거나 2시간이다
+const week = data.value?.week ?? ''
+const grid = partyGrid(week)
+// 시간대가 바뀌는 줄(과 맨 윗줄)에만 이름을 적는다
+const ROWS = grid.hours.map((hour, i) => ({ i, hour, band: i === 0 || hour % 6 === 0 ? BANDS[Math.floor(hour / 6)]! : '' }))
+const toPicked = (slots: number[]) => Array.from({ length: 7 * grid.perDay }, (_, i) => slots.includes(i))
 const picked = ref(toPicked(data.value?.slots ?? []))
 const savedSlots = ref(data.value?.slots ?? [])
 const saving = ref(false)
 const failed = ref('')
 
-const cell = (day: number, s: number) => day * PARTY_SLOTS_PER_DAY + s
+const cell = (day: number, hour: number) => partySlot(week, day, hour)
 const days = computed(() => partyWeekDays(data.value!.week, data.value!.fromDay))
 const slots = computed(() => picked.value.flatMap((on, i) => (on ? [i] : [])))
 const dirty = computed(() => slots.value.join() !== savedSlots.value.join())
-const summary = computed(() => days.value.map(day => ({ ...day, text: partyDayRanges(slots.value, day.d) })).filter(day => day.text))
+const summary = computed(() => days.value.map(day => ({ ...day, text: partyDayRanges(week, slots.value, day.d) })).filter(day => day.text))
 // 한 번도 안 냈으면 고른 시간이 없어도 "이번 주는 안 돼요"로 제출할 수 있다
 const canSubmit = computed(() => !data.value?.closed && (dirty.value || !data.value?.saved))
 const status = computed(() => {
@@ -44,7 +47,7 @@ const status = computed(() => {
 // 처음 누른 칸의 반대 상태로, 끌고 지나간 칸을 모두 칠한다
 let painting: boolean | null = null
 // 이번 주만 일부 요일을 받는 때가 있어서, 받는 요일의 칸인지 본다
-const open = (i: number) => i >= data.value!.fromDay * PARTY_SLOTS_PER_DAY
+const open = (i: number) => i >= data.value!.fromDay * grid.perDay
 function cellAt(e: PointerEvent): number | null {
   const el = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-i]')
   return el && open(Number(el.dataset.i)) ? Number(el.dataset.i) : null
@@ -75,9 +78,11 @@ function toggleCells(cells: number[]) {
   const fill = !targets.every(i => picked.value[i])
   for (const i of targets) picked.value[i] = fill
 }
-const dayCells = (d: number) => ROWS.map(row => cell(d, row.s))
-const timeCells = (s: number) => days.value.map(day => cell(day.d, s))
-const presetCells = (preset: typeof PRESETS[number]) => preset.days.flatMap(d => ROWS.filter(row => row.s >= preset.from && row.s < preset.to).map(row => cell(d, row.s)))
+const dayCells = (d: number) => ROWS.map(row => cell(d, row.hour))
+const timeCells = (hour: number) => days.value.map(day => cell(day.d, hour))
+const presetCells = (preset: typeof PRESETS[number]) => preset.days.flatMap(d => ROWS.filter(row => row.hour >= preset.from && row.hour < preset.to).map(row => cell(d, row.hour)))
+// 위아래 칸이 이어져 칠해졌는지(이어진 칸은 한 덩어리로 보이게 모서리를 편다)
+const joined = (day: number, i: number) => !!ROWS[i] && picked.value[cell(day, ROWS[i].hour)]
 const presetOn = (preset: typeof PRESETS[number]) => {
   const targets = presetCells(preset).filter(open)
   return targets.length > 0 && targets.every(i => picked.value[i])
@@ -122,12 +127,10 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnUnsaved))
     <template v-else>
       <header class="head">
         <p class="brand">레다봇 · {{ data.partyName }}</p>
-        <div class="title">
-          <h1>보스 되는 시간을 칠해 주세요</h1>
-          <NuxtLink v-if="data.leader" class="btn ghost compact" :to="{ path: '/party/lead', query: { p: partyId } }">파티장 화면</NuxtLink>
-        </div>
+        <h1>보스 되는 시간을 칠해 주세요</h1>
         <p class="sub">{{ formatDayWeek(addDays(data.week, data.fromDay)) }} ~ {{ formatDayWeek(addDays(data.week, 6)) }}</p>
       </header>
+      <PartyNav :party-id="partyId" current="time" :leader="data.leader" />
 
       <section class="card">
         <div class="quick">
@@ -140,8 +143,8 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnUnsaved))
           <button v-for="day in days" :key="day.d" type="button" class="day" :class="{ weekend: day.weekend, off: day.off }" :disabled="day.off" :aria-label="`${day.label}요일 하루 종일`" @click="toggleCells(dayCells(day.d))">
             <b>{{ day.label }}</b>{{ day.date }}
           </button>
-          <template v-for="row in ROWS" :key="row.s">
-            <button type="button" class="time" :class="{ band: row.band }" :aria-label="`매일 ${row.hour}시부터 2시간`" @click="toggleCells(timeCells(row.s))">
+          <template v-for="row in ROWS" :key="row.hour">
+            <button type="button" class="time" :class="{ band: row.band }" :aria-label="`매일 ${row.hour}시부터 ${grid.step}시간`" @click="toggleCells(timeCells(row.hour))">
               <small>{{ row.band }}</small>{{ row.hour }}시
             </button>
             <button
@@ -150,22 +153,22 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnUnsaved))
               type="button"
               class="cell"
               :class="{
-                on: picked[cell(day.d, row.s)],
-                up: row.s > 0 && picked[cell(day.d, row.s - 1)],
-                down: row.s < PARTY_SLOTS_PER_DAY - 1 && picked[cell(day.d, row.s + 1)],
+                on: picked[cell(day.d, row.hour)],
+                up: joined(day.d, row.i - 1),
+                down: joined(day.d, row.i + 1),
                 band: row.band,
                 weekend: day.weekend,
                 off: day.off,
               }"
               :disabled="day.off"
-              :data-i="cell(day.d, row.s)"
-              :aria-pressed="picked[cell(day.d, row.s)]"
-              :aria-label="`${day.label}요일 ${row.hour}시부터 2시간`"
-              @click="toggleByKey($event, cell(day.d, row.s))"
+              :data-i="cell(day.d, row.hour)"
+              :aria-pressed="picked[cell(day.d, row.hour)]"
+              :aria-label="`${day.label}요일 ${row.hour}시부터 ${grid.step}시간`"
+              @click="toggleByKey($event, cell(day.d, row.hour))"
             />
           </template>
         </div>
-        <p class="hint">한 칸은 2시간이에요. 끌어서 칠하고, 요일이나 시간을 누르면 한 줄이 칠해져요.</p>
+        <p class="hint">{{ grid.hourly ? '한 칸은 1시간, 보스는 2시간이에요. 2칸 이상 이어서 칠한 시간만 후보가 돼요.' : '한 칸은 2시간이에요. 끌어서 칠하고, 요일이나 시간을 누르면 한 줄이 칠해져요.' }}</p>
       </section>
 
       <section class="card">
@@ -208,12 +211,6 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warnUnsaved))
   color: var(--gold);
   font-family: var(--f-title);
   font-size: 15px;
-}
-.title {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
 }
 h1 {
   margin: 0;

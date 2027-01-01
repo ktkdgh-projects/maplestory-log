@@ -94,8 +94,9 @@ async function post() {
       <header class="head">
         <p class="brand">레다봇 · {{ data.partyName }}</p>
         <h1>분배금 계산</h1>
-        <p class="sub">수수료와 소재·유행 값까지 똑같이 나눠요. 채널에는 결과만 올라가요.</p>
+        <p class="sub">수수료와 소재·유행 값까지 똑같이 나눠요. 파티원 누구나 계산해서 채널에 올릴 수 있어요.</p>
       </header>
+      <PartyNav :party-id="partyId" current="split" :leader="data.leader" />
 
       <section class="card form">
         <div class="field">

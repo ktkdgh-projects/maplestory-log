@@ -1,12 +1,16 @@
 import type { H3Event } from 'h3'
+import { partySlotDay, partyStartSlots } from '#shared/data/party'
 import type { PartyDoc, WeekDoc } from './db'
 import { useBotCollections } from './db'
 import { finishDiscordReply } from './api'
 import { PARTY_COLOR, PARTY_NOT_MEMBER, RESPONSE, partyCharacter, partyModalText, partyNotice, partyOfInteraction, partyTag, type DiscordInteraction } from './party'
-import { clearPosts, noticeMessage, patchWeek, postWeek, slotLabel, slotStart, weekConflicts, withWeekLock } from './week'
+import { bossLabel, clearPosts, noticeMessage, patchWeek, postWeek, slotClashes, slotLabel, slotStart, weekConflicts, weekDayLabel, withWeekLock } from './week'
 
-// 버튼·모달 id: chg:open:<주>, chg:sel:<주>, chg:reason:<주>:<칸.칸>, chg:submit:<주>:<칸.칸>, chg:ok:<주>:<칸>, chg:cancel:<주>
+// 버튼·모달 id: chg:open:<주>, chg:day:<주>, chg:sel:<주>, chg:reason:<주>:<칸.칸>, chg:submit:<주>:<칸.칸>, chg:ok:<주>:<칸>, chg:cancel:<주>
 const REASON_MAX = 80
+// 요청 메시지의 버튼 한 줄에 들어가는 만큼만 고른다
+const PICK_MAX = 5
+const NOT_SHARED = '이번 주 시간을 적지 않아서 변경 요청을 올릴 수 없어요. 잡담에서 파티원과 조율해 주세요.'
 
 async function changeContext(interaction: DiscordInteraction) {
   const found = await partyOfInteraction(interaction)
@@ -17,23 +21,44 @@ async function changeContext(interaction: DiscordInteraction) {
   return { ...found, doc, extra: extra ?? '' }
 }
 
-// 투표에 올랐던 후보에서 확정 시간, 지난 시간, 파티원의 다른 일정과 겹치는 시간을 뺀다
+// 그 주의 남은 시간 모두에서 확정 시간, 파티원의 다른 일정과 겹치는 시간을 뺀다. 투표 후보가 아니었어도 고를 수 있다
 async function changeOptions(party: PartyDoc, doc: WeekDoc): Promise<number[]> {
   const conflicts = await weekConflicts(party, doc.week)
   const now = Date.now()
-  return doc.candidates.map(c => c.slot).filter(slot => slot !== doc.confirmed && !conflicts.has(slot) && slotStart(doc.week, slot).getTime() > now)
+  return partyStartSlots(doc.week).filter(slot => slot !== doc.confirmed && !slotClashes(conflicts, doc.week, slot) && slotStart(doc.week, slot).getTime() > now)
 }
 
-function optionSelect(doc: WeekDoc, options: number[], picked: number[]) {
+// 일정을 공유한(그 주 시간을 적어 낸) 사람만 변경 요청을 올릴 수 있다
+async function sharedTime(userId: string, week: string): Promise<boolean> {
+  const { availability } = await useBotCollections()
+  return !!(await availability.findOne({ userId, week }, { projection: { _id: 1 } }))
+}
+
+// 선택 메뉴는 25개까지라 요일을 먼저 고르고, 그날의 시간을 고른다
+function daySelect(doc: WeekDoc, options: number[], day: number | null) {
+  const days = [...new Set(options.map(slot => partySlotDay(doc.week, slot)))]
+  return {
+    type: 1,
+    components: [{
+      type: 3,
+      custom_id: `chg:day:${doc.week}`,
+      placeholder: '바꾸고 싶은 요일 고르기',
+      options: days.map(d => ({ label: weekDayLabel(doc.week, d), value: String(d), default: d === day })),
+    }],
+  }
+}
+
+function timeSelect(doc: WeekDoc, options: number[], day: number, picked: number[]) {
+  const slots = options.filter(slot => partySlotDay(doc.week, slot) === day)
   return {
     type: 1,
     components: [{
       type: 3,
       custom_id: `chg:sel:${doc.week}`,
-      placeholder: '바꾸고 싶은 시간 고르기',
+      placeholder: '되는 시간 모두 고르기',
       min_values: 1,
-      max_values: options.length,
-      options: options.map(slot => ({ label: slotLabel(doc.week, slot), value: String(slot), default: picked.includes(slot) })),
+      max_values: Math.min(slots.length, PICK_MAX),
+      options: slots.map(slot => ({ label: slotLabel(doc.week, slot), value: String(slot), default: picked.includes(slot) })),
     }],
   }
 }
@@ -43,9 +68,25 @@ export async function openPartyChange(interaction: DiscordInteraction) {
   if (!ctx) return partyNotice(PARTY_NOT_MEMBER)
   if (!ctx.doc || ctx.doc.confirmed === null) return partyNotice('아직 확정된 보스 시간이 없어요.')
   if (ctx.doc.change) return partyNotice('이미 변경 요청이 진행 중이에요.')
+  if (!await sharedTime(ctx.userId, ctx.doc.week)) return partyNotice(NOT_SHARED)
   const options = await changeOptions(ctx.party, ctx.doc)
   if (!options.length) return partyNotice('바꿀 수 있는 다른 시간이 없어요.')
-  return partyNotice(`지금 보스 시간은 **${slotLabel(ctx.doc.week, ctx.doc.confirmed)}**이에요. 되는 시간을 모두 골라 주세요.`, [optionSelect(ctx.doc, options, [])])
+  return partyNotice(`지금 보스 시간은 **${bossLabel(ctx.doc)}**이에요. 바꾸고 싶은 요일을 골라 주세요.`, [daySelect(ctx.doc, options, null)])
+}
+
+export async function pickPartyChangeDay(interaction: DiscordInteraction) {
+  const ctx = await changeContext(interaction)
+  if (!ctx?.doc || ctx.doc.confirmed === null) return partyNotice(PARTY_NOT_MEMBER)
+  const options = await changeOptions(ctx.party, ctx.doc)
+  const day = Number(interaction.data?.values?.[0])
+  if (!options.some(slot => partySlotDay(ctx.doc!.week, slot) === day)) return partyNotice('요일을 다시 골라 주세요.')
+  return {
+    type: RESPONSE.updateMessage,
+    data: {
+      content: `지금 보스 시간은 **${bossLabel(ctx.doc)}**이에요. **${weekDayLabel(ctx.doc.week, day)}**에 되는 시간을 모두 골라 주세요.`,
+      components: [daySelect(ctx.doc, options, day), timeSelect(ctx.doc, options, day, [])],
+    },
+  }
 }
 
 export async function pickPartyChange(interaction: DiscordInteraction) {
@@ -59,7 +100,8 @@ export async function pickPartyChange(interaction: DiscordInteraction) {
     data: {
       content: `고른 시간: **${picked.map(slot => slotLabel(ctx.doc!.week, slot)).join(', ')}**\n아래 버튼으로 사유를 적으면 파티 채널에 요청이 올라가요.`,
       components: [
-        optionSelect(ctx.doc, options, picked),
+        daySelect(ctx.doc, options, partySlotDay(ctx.doc.week, picked[0]!)),
+        timeSelect(ctx.doc, options, partySlotDay(ctx.doc.week, picked[0]!), picked),
         { type: 1, components: [{ type: 2, style: 1, label: '사유 적고 요청 보내기', custom_id: `chg:reason:${ctx.doc.week}:${picked.join('.')}` }] },
       ],
     },
@@ -90,7 +132,7 @@ function changeMessage(party: PartyDoc, doc: WeekDoc) {
     content: `🔁 ${partyTag(change.requesterId)}님이 보스 시간 변경을 요청했어요 · ${others.map(partyTag).join(' ')}`,
     embeds: [{
       title: `사유: ${change.reason}`,
-      description: `지금: **${slotLabel(doc.week, doc.confirmed!)}**\n\n${lines.join('\n')}`,
+      description: `지금: **${bossLabel(doc)}**\n\n${lines.join('\n')}`,
       color: PARTY_COLOR,
       footer: { text: '되는 시간을 눌러 주세요. 요청한 사람 말고 모두가 누른 시간으로 바로 바뀌어요' },
     }],
@@ -113,11 +155,12 @@ export function submitPartyChange(interaction: DiscordInteraction, event: H3Even
     const ctx = await changeContext(interaction)
     if (!ctx) throw fail(PARTY_NOT_MEMBER)
     if (!ctx.doc || ctx.doc.confirmed === null) throw fail('아직 확정된 보스 시간이 없어요.')
+    if (!await sharedTime(ctx.userId, ctx.doc.week)) throw fail(NOT_SHARED)
     // 두 사람이 동시에 요청해도 하나만 올라가게 주를 잠그고 다시 확인한다
     await withWeekLock(ctx.doc._id, async (fresh) => {
       if (fresh.change) throw fail('이미 변경 요청이 진행 중이에요.')
       const allowed = await changeOptions(ctx.party, fresh)
-      const options = ctx.extra.split('.').map(Number).filter(slot => allowed.includes(slot))
+      const options = ctx.extra.split('.').map(Number).filter(slot => allowed.includes(slot)).slice(0, PICK_MAX)
       if (!options.length || !reason) throw fail('시간과 사유를 다시 적어 주세요.')
       const doc = await patchWeek(fresh, { change: { requesterId: ctx.userId, reason, options, ok: {} } })
       await postWeek(ctx.party, doc, 'change', changeMessage(ctx.party, doc))
@@ -132,7 +175,7 @@ async function applyChange(party: PartyDoc, doc: WeekDoc, slot: number) {
   await withWeekLock(doc._id, async (fresh) => {
     // 그사이 다른 사람이 먼저 바꿨으면 다시 올리지 않는다
     if (!fresh.change) return
-    const updated = await patchWeek(fresh, { confirmed: slot, change: null }, ['done.remindBoss'])
+    const updated = await patchWeek(fresh, { confirmed: slot, offset: 0, change: null }, ['done.remindBoss'])
     await postWeek(party, updated, 'notice', noticeMessage(party, updated, true), ['remindBoss', 'change'])
   })
 }
