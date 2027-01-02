@@ -157,7 +157,7 @@ async function post() {
               <tbody>
                 <tr v-for="row in result.rows" :key="row.id">
                   <td>{{ nameOf(row.id) }}<small v-if="row.id === sellerId">판매</small><small v-else-if="cost && row.id === payerId">비용 포함</small></td>
-                  <td class="n">{{ row.id === sellerId ? '—' : row.send.toLocaleString('ko-KR') }}</td>
+                  <td class="n">{{ row.list.toLocaleString('ko-KR') }}</td>
                   <td class="n">{{ row.receive.toLocaleString('ko-KR') }}</td>
                 </tr>
               </tbody>

@@ -19,6 +19,8 @@ interface PartySplitRow {
   send: number
   // 수수료를 떼고 실제로 손에 들어오는 돈
   receive: number
+  // 경매장으로 receive를 받으려면 올려야 하는 가격. 파티원은 send와 같고, 판매자는 자기 몫을 다른 캐릭터로 옮길 때 쓴다
+  list: number
   // 받는 돈에서 자기가 낸 비용을 뺀 몫
   own: number
 }
@@ -31,6 +33,7 @@ export function partySplit(input: PartySplitInput): { net: number, rows: PartySp
   const net = Math.floor(sale * (1 - saleFee))
   // 받는 사람이 수수료를 떼이므로 그만큼 더 얹어 보내야 한다
   const gross = (fee: number) => 1 / (1 - fee)
+  const listPrice = (receive: number, fee: number) => Math.ceil(receive / (1 - fee))
   const costOut = payerId === sellerId ? cost : cost * gross(payer.fee)
   const denom = members.reduce((n, m) => n + m.weight * (m.id === sellerId ? 1 : gross(m.fee)), 0)
   const share = (net - costOut) / denom
@@ -38,13 +41,15 @@ export function partySplit(input: PartySplitInput): { net: number, rows: PartySp
 
   // 파티원 몫은 100 단위 아래를 버리고, 남는 끝자리는 판매자가 갖는다
   const rows = members.map((m): PartySplitRow => {
-    if (m.id === sellerId) return { id: m.id, send: 0, receive: 0, own: 0 }
+    if (m.id === sellerId) return { id: m.id, send: 0, receive: 0, list: 0, own: 0 }
     const refund = m.id === payerId ? cost : 0
     const receive = Math.floor((m.weight * share + refund) / 100) * 100
-    return { id: m.id, send: Math.ceil(receive / (1 - m.fee)), receive, own: receive - refund }
+    const send = listPrice(receive, m.fee)
+    return { id: m.id, send, receive, list: send, own: receive - refund }
   })
   const seller = rows.find(r => r.id === sellerId)!
   seller.receive = net - rows.reduce((n, r) => n + r.send, 0)
+  seller.list = listPrice(seller.receive, saleFee)
   seller.own = seller.receive - (payerId === sellerId ? cost : 0)
   return { net, rows }
 }
